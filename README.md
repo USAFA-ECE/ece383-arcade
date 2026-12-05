@@ -2,7 +2,7 @@
 
 Applied Reconfigurable Computing And Digital Electronics.
 
-This cabinet uses a Raspberry Pi menu, a Nexys Video FPGA, and an Arduino Due that reads two sets of arcade controls. The Due sends either USB keyboard input to the Pi or two NES controller streams to the FPGA according to the HDMI switch's source-status signal.
+This cabinet uses a Raspberry Pi menu, a Nexys Video FPGA, and an Arduino Due that reads two sets of arcade controls. The Due sends NES controller streams to the FPGA, and sends USB keyboard input to the Pi only while the Pi is on screen. The Pi detects that from its own HDMI connection and signals the Due's D8 through GPIO17 (see [Cabinet Pi setup](#cabinet-pi-setup)).
 
 ## Cabinet wiring and physical view
 
@@ -17,7 +17,7 @@ Open the self-contained Fritzing sketches in Breadboard view:
 - [LED and HDMI interfaces](design/03-led-and-hdmi-interfaces.fzz)
 - [Physical wiring view](design/04-realistic-breadboard.fzz)
 
-The physical view uses Fritzing Due artwork and representative Pi 4B artwork; the actual Pi model is unspecified. Other components are illustrated. The JA inset and interface assembly are not mechanical or fabrication drawings. See [artwork attribution](design/assets/ATTRIBUTION.md).
+The physical view uses Fritzing Due artwork and representative Pi 4B artwork; the cabinet's Pi is a Raspberry Pi 3 Model B+. The diagrams still show the HDMI switch's status wire on D8; on the cabinet, D8 is now driven by Pi GPIO17 instead (see [Cabinet Pi setup](#cabinet-pi-setup)). Other components are illustrated. The JA inset and interface assembly are not mechanical or fabrication drawings. See [artwork attribution](design/assets/ATTRIBUTION.md).
 
 ### JA connector: front / mating face
 
@@ -29,24 +29,86 @@ This redraw follows the supplied cabinet reference: **JA6 is upper left, JA1 upp
 
 | Firmware | Behavior |
 | --- | --- |
-| [Existing controller example](controllers/due_interface.c) | Both Start buttons pulse Due D9 to switch HDMI; D8 gates Pi HID, but NES emulation stays active. |
+| [Existing controller example](controllers/due_interface.c) | Matches the Due in the cabinet (verified for D8 polarity only). Both Start buttons pulse Due D9 to switch HDMI; D8 LOW (from Pi GPIO17) enables Pi HID, HIGH or unconnected blocks it. NES output to the FPGA stays active either way. |
 | [Manual-switch Arduino sketch](design/reference/arcade_due_manual_switch/arcade_due_manual_switch.ino) | Silver button switches HDMI directly. D8 reads translated status and enables only Pi HID or FPGA NES output. D9 is unused. |
 
 Use the manual-switch sketch for the wiring shown here. Its project folder can be opened with the Arduino IDE for an Arduino Due with Native USB support. The sketch is a hardware-unverified implementation draft; the legacy example is preserved.
 
 Both use button order **A, B, Select, Start, Up, Down, Left, Right**, on D22-D29 for Player 1 and D30-D37 for Player 2. Every player switch connects to GND and uses an internal pull-up. NES latch/clock/data pins are D2/D3/D4 and D5/D6/D7. The revised wiring adds two 10 kohm data pull-ups to FPGA JA6 3.3 V for open-drain NES output.
 
-The manual-switch sketch defaults to **D8 HIGH = Pi selected**. Measure the switch status before use; invert `PI_SELECTED_LEVEL` if necessary. It releases both destinations during status transitions. Both players can navigate the Pi with arrows, `a`, `b`, Enter and Space; they remain independent NES controllers in FPGA mode.
+The manual-switch sketch defaults to **D8 HIGH = Pi selected**, the opposite of the cabinet's current GPIO17 signal. To use it with the Pi driving D8, set `PI_SELECTED_LEVEL` to LOW, or start the Pi service with `ARCADE_PI_LEVEL=high`. It releases both destinations during status transitions. Both players can navigate the Pi with arrows, `a`, `b`, Enter and Space; they remain independent NES controllers in FPGA mode.
 
 ## Pi software and hardware checks
 
-`server/fpgaloader.php` loads bitstreams over the Pi-to-Nexys USB JTAG cable using `openFPGALoader -b nexysVideo`. The reviewed Pi sources do not use GPIO. The HDMI button is independent of both Pi and Due outputs.
+The kiosk menu (`server/index.html` with its JSON API `server/api.php`) loads bitstreams over the Pi-to-Nexys USB JTAG cable using `openFPGALoader -b nexysVideo`. The older `server/fpgaloader.php` and `server/test.php` pages still work. The Pi uses one GPIO pin, GPIO17, to tell the Due whether the Pi is on screen. The silver HDMI button is independent of both Pi and Due outputs.
 
-`kiosk/index.htm` is a keypress tester. The menu links in `server/test.php` still need arrow/Start navigation and kiosk startup integration for the intended menu flow. The repository contains compiled game bitstreams without their HDL/XDC sources, so their LED, trackball, audio and NES timing compatibility must be checked separately. The trackball remains connected to the FPGA even while Pi video is selected.
+`kiosk/index.htm` is a keypress tester; the menu's **Test** tab now covers the same check. The repository contains compiled game bitstreams without their HDL/XDC sources, so their LED, trackball, audio and NES timing compatibility must be checked separately. The trackball remains connected to the FPGA even while Pi video is selected.
 
-## Run the PHP web server on the Pi
+## Cabinet Pi setup
 
-The Pi must execute PHP to serve the loader. Run these commands in a terminal on the Pi, using a local checkout of this repository. On Raspberry Pi OS / Debian, install PHP CLI and openFPGALoader:
+The cabinet's Pi (Raspberry Pi 3 Model B+, FullPageOS kiosk, hostname `arcade`) runs this repository from `~/arcade` as the `arcade` user. Connect with `ssh arcade@arcade` from the same network; key-based login is set up for maintainers.
+
+### Install
+
+From the checkout on the Pi, run once:
+
+```sh
+./pi/install.sh
+```
+
+It installs `git`, `php-cli` and `openFPGALoader`, installs and enables the three services below, and points the kiosk browser at `http://127.0.0.1:8000/`.
+
+| Service | What it does |
+| --- | --- |
+| `arcade-php` | Serves the kiosk menu from `server/` on `127.0.0.1:8000` (loopback only). |
+| `arcade-update` | At boot, runs `tools/arcade-update.sh`: fetches `main` from GitHub and, if it changed, hard-resets the checkout to it. Offline boots keep the current version. The menu's **System → Check for updates** runs the same script. |
+| `arcade-hdmi-mode` | Runs `tools/hdmi-mode.sh`, which routes controller keys by setting GPIO17 from the Pi's HDMI state (below). |
+
+Because `arcade-update` hard-resets the checkout, **commit changes to GitHub rather than editing files on the Pi**; tracked files edited on the Pi are overwritten at the next update. Untracked files are left alone.
+
+### Kiosk menu
+
+The **Games** tab lists one folder per class year, oldest first. Press **A** or **Start** to open a folder and again to load a game, and **B** to go back to the class years.
+
+#### Which class-year folder a game goes in
+
+The folder comes only from the **bitstream's file name**. The CSV title, description and picture don't affect it.
+
+- The name must **start** with `C` or `c` followed by **exactly two digits**, the class year. `C25` means Class of 2025.
+- Anything can follow the two digits. The standard name is `C[class year][First][Last]_[Game].bit`, the format the packaging skill produces.
+- A name that doesn't match goes in the **Other** folder, at the end of the list.
+- Inside a folder, games are sorted by their CSV title.
+
+| Bitstream file name | Folder |
+| --- | --- |
+| `C25SamCook_Breakout.bit` | Class of 2025 |
+| `c25samcook_breakout.bit` | Class of 2025 |
+| `C26_Tetris.bit`, `C26-Tetris.bit` | Class of 2026 |
+| `C250Game.bit` (three digits) | Other |
+| `C2Game.bit` (one digit) | Other |
+| `Mario.bit`, `Breakout_C25.bit` (year not at the start) | Other |
+
+Use the cadet's **graduating class year**, not the year the game was built. To move a game to a different folder, rename its `.bit` file and update its `Bitstream File Name` in `server/bitstreams.csv` to match. A new class year gets its own folder automatically, with no code change. The **Test** tab checks the USB devices, FPGA and update status and has a button tester. The **System** tab shows Pi status, checks for updates, re-detects the FPGA, and reboots or shuts down the Pi.
+
+### Routing controller keys (GPIO17 → Due D8)
+
+The cabinet's HDMI switch reports only the selected source as connected, so the Pi's own HDMI status (`/sys/class/drm/card0-HDMI-A-1/status`) shows whether the Pi is on screen. `tools/hdmi-mode.sh` checks it four times a second:
+
+| Screen | Pi HDMI status | GPIO17 / Due D8 | Pi gets keys |
+| --- | --- | --- | --- |
+| Pi | `connected`, held for 2 s | LOW | Yes |
+| Pi, first 2 s after switching | `connected` | HIGH | No |
+| FPGA | `disconnected` | HIGH | No |
+
+The 2-second guard stops a button pressed just as the switch or monitor changes input from starting something on the Pi menu. A disconnect during the guard keeps keys blocked. The FPGA always receives the NES controller streams.
+
+Wiring: Pi **GPIO17 (header pin 11)** → 5 kΩ resistor → Due **D8**, with the Pi and Due sharing ground. Header pin 17 is 3.3 V power, not GPIO17. Disconnect the HDMI switch's status wire from D8. Both boards use 3.3 V logic, so no level shifter is needed.
+
+Settings (environment variables in `pi/arcade-hdmi-mode.service`): `ARCADE_PI_GUARD` (guard in whole seconds, default `2`), `ARCADE_PI_LEVEL` (`low` by default, matching `controllers/due_interface.c`; `high` inverts), `ARCADE_MODE_GPIO` (default `17`). To watch it work, run `journalctl -u arcade-hdmi-mode -f` on the Pi.
+
+## Run the PHP web server manually
+
+On the cabinet, `pi/install.sh` sets this up as a service; this section is for running it by hand, for example on a development Pi. The Pi must execute PHP to serve the loader. Run these commands in a terminal on the Pi, using a local checkout of this repository. On Raspberry Pi OS / Debian, install PHP CLI and openFPGALoader:
 
 ```sh
 sudo apt update
@@ -64,7 +126,7 @@ From the repository root, start the web server:
 php -S 127.0.0.1:8000 -t server
 ```
 
-Leave that terminal running. Open **http://127.0.0.1:8000/test.php** in the Pi's browser. There is no default index page. Each game link requests `fpgaloader.php?name=FILENAME.bit`, and the loader runs `openFPGALoader -b nexysVideo` for that file. With this document root, the URL is `/fpgaloader.php`, without a `/server/` prefix. Stop the server with Ctrl+C. PHP's [`-S` and `-t` options](https://www.php.net/manual/en/features.commandline.webserver.php) provide this local web server and select its document root.
+Leave that terminal running. Open **http://127.0.0.1:8000/** in the Pi's browser for the kiosk menu, or **http://127.0.0.1:8000/test.php** for the older link list. On `test.php`, each game link requests `fpgaloader.php?name=FILENAME.bit`, and the loader runs `openFPGALoader -b nexysVideo` for that file. With this document root, the URL is `/fpgaloader.php`, without a `/server/` prefix. Stop the server with Ctrl+C. PHP's [`-S` and `-t` options](https://www.php.net/manual/en/features.commandline.webserver.php) provide this local web server and select its document root.
 
 For a direct load of an existing game, visit:
 
@@ -72,7 +134,7 @@ For a direct load of an existing game, visit:
 http://127.0.0.1:8000/fpgaloader.php?name=C25Dutt_FinalProject_Mario.bit
 ```
 
-That URL immediately reprograms the FPGA. The loader resolves filenames relative to **`server/bitstreams/`**. New games need a `.bit` file there and a row in `server/bitstreams.csv`; the column order is `Title,Bitstream File Name,Picture File Name,Description`. Put optional pictures in `server/images/`. Use simple filenames such as `my_game.bit` with letters, numbers, underscores and periods, because the current loader constructs a shell command from the name.
+That URL immediately reprograms the FPGA. The loader resolves filenames relative to **`server/bitstreams/`**. New games need a `.bit` file there and a row in `server/bitstreams.csv`; the column order is `Title,Bitstream File Name,Picture File Name,Description`. Put optional pictures in `server/images/`. Start the file name with the class year, such as `C27AndersEnga_RaycastingEngine.bit`, so the menu files it in the right class-year folder (see [the folder rules](#which-class-year-folder-a-game-goes-in)). Use simple filenames such as `my_game.bit` with letters, numbers, underscores and periods, because the current loader constructs a shell command from the name.
 
 The page shows the programmer's output. If loading fails, run the same command as the PHP user to see the underlying error:
 
@@ -82,7 +144,7 @@ openFPGALoader -b nexysVideo server/bitstreams/C25Dutt_FinalProject_Mario.bit
 
 If PHP reports `shell_exec` is disabled or undefined, check `php --ini` and the CLI configuration's `disable_functions`; the loader requires `shell_exec` and `openFPGALoader` in PHP's inherited `PATH`. The command loads volatile FPGA configuration memory; it must be repeated after power loss. See [openFPGALoader first steps](https://trabucayre.github.io/openFPGALoader/guide/first-steps.html#programming-a-development-board).
 
-The loopback binding is for the browser running on the Pi. Keep this unauthenticated FPGA-programming endpoint local to the cabinet; PHP's built-in server is intended for development and controlled demonstrations. It must be running before the kiosk browser opens the menu. This command starts it manually and does not install a boot service.
+The loopback binding is for the browser running on the Pi. Keep this unauthenticated FPGA-programming endpoint local to the cabinet; PHP's built-in server is intended for development and controlled demonstrations. It must be running before the kiosk browser opens the menu. This command starts it manually; `pi/install.sh` installs it as the `arcade-php` boot service.
 
 ## Package a game with the AI skill
 
@@ -131,7 +193,7 @@ USAFA-ECE/ece383-arcade. Include only the bitstream, optional cover, and modifie
 Put provenance and validation details in the PR description.
 ```
 
-The contribution places the bitstream in `server/bitstreams/`, any available cover in `server/images/`, and one row in `server/bitstreams.csv` using `Title,Bitstream File Name,Picture File Name,Description`. Leave the picture field empty when no cover is available. See the skill's [pull-request workflow](skills/arcade-package/references/pull-request.md) for validation and review details. Maintainers review and merge the PR; deploying it to the Pi remains a separate step.
+The contribution places the bitstream in `server/bitstreams/`, any available cover in `server/images/`, and one row in `server/bitstreams.csv` using `Title,Bitstream File Name,Picture File Name,Description`. Leave the picture field empty when no cover is available. See the skill's [pull-request workflow](skills/arcade-package/references/pull-request.md) for validation and review details. Maintainers review and merge the PR. The cabinet picks up merged games at its next boot, or right away from the menu's **System → Check for updates**.
 
 ## Manually package an ELF inside a bitstream
 
