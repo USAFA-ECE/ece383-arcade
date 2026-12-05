@@ -90,15 +90,14 @@ Repository-root [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md) direct Codex a
 
 The [Arcade Package skill](skills/arcade-package/SKILL.md) guides an AI coding agent through downloading a GitHub final project, checking cabinet IO, building the game, embedding its Vitis ELF, and generating cover art through Cloudflare Workers AI. Run it on a **Vivado/Vitis development workstation** with a local checkout of this repository.
 
-Open the checkout in your coding agent and give it this prompt; replace the repository URL and identity with the game's details:
+Open the checkout in your coding agent and give it this prompt; replace the repository URL and identity with the cadet's name and game's details:
 
 ```text
 Read skills/arcade-package/SKILL.md and use it to package the final project
 from https://github.com/OWNER/REPOSITORY.git.
 The author is C26 Samuel Quick and the game is Space Invaders.
 Check the controller pins against this arcade repo, embed the application
-ELF with ELFintoBIT.tcl, and generate Cloudflare cover art.
-Put the finished package in ~/Downloads. Keep existing Vivado sessions
+ELF with ELFintoBIT.tcl, and generate Cloudflare cover art.  Keep existing Vivado sessions
 running and give me progress updates about once a minute.
 ```
 
@@ -106,7 +105,7 @@ If the skill is already installed in Codex and appears in its available skills, 
 
 ```text
 Use $arcade-package to package https://github.com/OWNER/REPOSITORY.git
-for C26 Samuel Quick, Space Invaders, and deliver it to ~/Downloads.
+for C26 Samuel Quick, Space Invaders.
 ```
 
 Provide a branch/commit or final-project subfolder if the repository has several candidates. The agent can infer the author, graduating class, and title from project documentation when those are clear; the class year is **not the build year**.
@@ -117,7 +116,7 @@ Before starting, make these available to the agent:
 - Compatible Vivado and Vitis/XSCT tools, the MicroBlaze toolchain when needed, and the project's source/IP dependencies. The skill checks for missing or stale build artifacts.
 - Python 3 with Pillow, a Cloudflare Workers AI token in `CLOUDFLARE_API_TOKEN`, and the intended `CLOUDFLARE_ACCOUNT_ID` (or an unambiguous account the token can discover). Supply credentials through the environment or a vault, never in a prompt or committed file. See the [Cloudflare setup and helper](skills/arcade-package/references/cloudflare.md).
 
-The default delivery contains `C[class_year][first][last]_[game name].bit`, a matching **800×600 PNG** cover, and build/provenance notes in `~/Downloads`. For the example above, the stem is `C26SamuelQuick_SpaceInvaders`. The skill uses this repository's [JA pin map](design/README.md#ja-pin-map), [XDC fragment](design/reference/arcade-ja.xdc), and [ELFintoBIT.tcl](ELFintoBIT.tcl); a separate pinout PDF is unnecessary.
+The default delivery contains `C[class_year][first][last]_[game name].bit`, a matching **800×600 PNG** cover, and build/provenance notes. For the example above, the stem is `C26SamuelQuick_SpaceInvaders`. The skill uses this repository's [JA pin map](design/README.md#ja-pin-map), [XDC fragment](design/reference/arcade-ja.xdc), and [ELFintoBIT.tcl](ELFintoBIT.tcl); a separate pinout PDF is unnecessary.
 
 Review the notes for source revisions, software repairs, memory fit, timing/DRC results, and any remaining limitations. Before cabinet deployment, test a cold start, controller inputs, and gameplay on the board.
 
@@ -132,7 +131,7 @@ USAFA-ECE/ece383-arcade. Include the bitstream, cover, CSV entry, and build note
 
 The contribution places the bitstream in `server/bitstreams/`, the cover in `server/images/`, and one row in `server/bitstreams.csv` using `Title,Bitstream File Name,Picture File Name,Description`. See the skill's [pull-request workflow](skills/arcade-package/references/pull-request.md) for validation and review details. Maintainers review and merge the PR; deploying it to the Pi remains a separate step.
 
-## Package an ELF inside a bitstream
+## Manually package an ELF inside a bitstream
 
 For a MicroBlaze game, embed the compiled program into the FPGA's block RAM initialization so the PHP loader only needs the resulting `.bit`. Do this on the **Vivado/Vitis development workstation**, then copy the packaged bitstream to the Pi. The Pi does not need Vivado or Vitis to load it.
 
