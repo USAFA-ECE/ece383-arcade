@@ -1,0 +1,4 @@
+interface:
+  display_name: "Arcade Package"
+  short_description: "Package FPGA arcade games and Cloudflare cover art"
+  default_prompt: "Use $arcade-package to download this GitHub final project, verify its controller pins, embed its Vitis ELF, and create the named bitstream and Cloudflare cover art."
