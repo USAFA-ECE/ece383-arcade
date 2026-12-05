@@ -68,7 +68,7 @@ Because `arcade-update` hard-resets the checkout, **commit changes to GitHub rat
 
 ### Kiosk menu
 
-The **Games** tab lists one folder per class year, oldest first, taken from the `C25`, `C26`, ... prefix of each bitstream's file name. Press **A** or **Start** to open a folder and again to load a game, and **B** to go back to the class years. Bitstreams without a class-year prefix appear in an **Other** folder. The **Test** tab checks the USB devices, FPGA and update status and has a button tester. The **System** tab shows Pi status, checks for updates, re-detects the FPGA, and reboots or shuts down the Pi.
+The **Games** tab lists one folder per class year, oldest first, taken from the `C25`, `C26`, ... prefix of each bitstream's file name (upper or lower case; `C25SamCook_Breakout.bit` is Class of 2025). Press **A** or **Start** to open a folder and again to load a game, and **B** to go back to the class years. Bitstreams without a class-year prefix appear in an **Other** folder. The **Test** tab checks the USB devices, FPGA and update status and has a button tester. The **System** tab shows Pi status, checks for updates, re-detects the FPGA, and reboots or shuts down the Pi.
 
 ### Routing controller keys (GPIO17 → Due D8)
 

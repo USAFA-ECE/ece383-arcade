@@ -52,9 +52,12 @@ function clean(string $s): string {
     return trim(preg_replace("/\n{2,}/", "\n", $s) ?? $s);
 }
 
-/** Class year from a bitstream name such as C26JakeMiller_Game.bit -> 2026, or null. */
+/**
+ * Class year from a bitstream name: C26JakeMiller_Game.bit or c26jakemiller_game.bit -> 2026.
+ * "C" or "c" and exactly two digits at the start of the name; anything else -> null.
+ */
 function classYear(string $file): ?int {
-    return preg_match('/^C(\d{2})(?=[A-Z_])/', $file, $m) ? 2000 + (int)$m[1] : null;
+    return preg_match('/^c(\d{2})(?!\d)/i', $file, $m) ? 2000 + (int)$m[1] : null;
 }
 
 function games(): array {
