@@ -68,7 +68,27 @@ Because `arcade-update` hard-resets the checkout, **commit changes to GitHub rat
 
 ### Kiosk menu
 
-The **Games** tab lists one folder per class year, oldest first, taken from the `C25`, `C26`, ... prefix of each bitstream's file name (upper or lower case; `C25SamCook_Breakout.bit` is Class of 2025). Press **A** or **Start** to open a folder and again to load a game, and **B** to go back to the class years. Bitstreams without a class-year prefix appear in an **Other** folder. The **Test** tab checks the USB devices, FPGA and update status and has a button tester. The **System** tab shows Pi status, checks for updates, re-detects the FPGA, and reboots or shuts down the Pi.
+The **Games** tab lists one folder per class year, oldest first. Press **A** or **Start** to open a folder and again to load a game, and **B** to go back to the class years.
+
+#### Which class-year folder a game goes in
+
+The folder comes only from the **bitstream's file name**. The CSV title, description and picture don't affect it.
+
+- The name must **start** with `C` or `c` followed by **exactly two digits**, the class year. `C25` means Class of 2025.
+- Anything can follow the two digits. The standard name is `C[class year][First][Last]_[Game].bit`, the format the packaging skill produces.
+- A name that doesn't match goes in the **Other** folder, at the end of the list.
+- Inside a folder, games are sorted by their CSV title.
+
+| Bitstream file name | Folder |
+| --- | --- |
+| `C25SamCook_Breakout.bit` | Class of 2025 |
+| `c25samcook_breakout.bit` | Class of 2025 |
+| `C26_Tetris.bit`, `C26-Tetris.bit` | Class of 2026 |
+| `C250Game.bit` (three digits) | Other |
+| `C2Game.bit` (one digit) | Other |
+| `Mario.bit`, `Breakout_C25.bit` (year not at the start) | Other |
+
+Use the cadet's **graduating class year**, not the year the game was built. To move a game to a different folder, rename its `.bit` file and update its `Bitstream File Name` in `server/bitstreams.csv` to match. A new class year gets its own folder automatically, with no code change. The **Test** tab checks the USB devices, FPGA and update status and has a button tester. The **System** tab shows Pi status, checks for updates, re-detects the FPGA, and reboots or shuts down the Pi.
 
 ### Routing controller keys (GPIO17 → Due D8)
 
@@ -114,7 +134,7 @@ For a direct load of an existing game, visit:
 http://127.0.0.1:8000/fpgaloader.php?name=C25Dutt_FinalProject_Mario.bit
 ```
 
-That URL immediately reprograms the FPGA. The loader resolves filenames relative to **`server/bitstreams/`**. New games need a `.bit` file there and a row in `server/bitstreams.csv`; the column order is `Title,Bitstream File Name,Picture File Name,Description`. Put optional pictures in `server/images/`. Start the file name with the class year, such as `C27AndersEnga_RaycastingEngine.bit`, so the menu files it in the right class-year folder. Use simple filenames such as `my_game.bit` with letters, numbers, underscores and periods, because the current loader constructs a shell command from the name.
+That URL immediately reprograms the FPGA. The loader resolves filenames relative to **`server/bitstreams/`**. New games need a `.bit` file there and a row in `server/bitstreams.csv`; the column order is `Title,Bitstream File Name,Picture File Name,Description`. Put optional pictures in `server/images/`. Start the file name with the class year, such as `C27AndersEnga_RaycastingEngine.bit`, so the menu files it in the right class-year folder (see [the folder rules](#which-class-year-folder-a-game-goes-in)). Use simple filenames such as `my_game.bit` with letters, numbers, underscores and periods, because the current loader constructs a shell command from the name.
 
 The page shows the programmer's output. If loading fails, run the same command as the PHP user to see the underlying error:
 
