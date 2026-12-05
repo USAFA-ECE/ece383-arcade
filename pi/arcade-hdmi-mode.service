@@ -1,0 +1,11 @@
+[Unit]
+Description=Drive GPIO17 (to Due D8) from the Pi's HDMI connection state
+
+[Service]
+User=arcade
+ExecStart=/home/arcade/arcade/tools/hdmi-mode.sh
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target
