@@ -29,7 +29,7 @@ This redraw follows the supplied cabinet reference: **JA6 is upper left, JA1 upp
 
 | Firmware | Behavior |
 | --- | --- |
-| [Existing controller example](controllers/due_interface.c) | Both Start buttons pulse Due D9 to switch HDMI; D8 gates Pi HID, but NES emulation stays active. |
+| [Existing controller example](controllers/due_interface.c) | Both Start buttons pulse Due D9 to switch HDMI; D8 LOW (from Pi GPIO17) enables Pi HID, but NES emulation stays active. |
 | [Manual-switch Arduino sketch](design/reference/arcade_due_manual_switch/arcade_due_manual_switch.ino) | Silver button switches HDMI directly. D8 reads translated status and enables only Pi HID or FPGA NES output. D9 is unused. |
 
 Use the manual-switch sketch for the wiring shown here. Its project folder can be opened with the Arduino IDE for an Arduino Due with Native USB support. The sketch is a hardware-unverified implementation draft; the legacy example is preserved.

@@ -5,9 +5,8 @@
 # the Pi's HDMI hotplug status says which device is showing:
 #   connected    -> Pi on screen   -> GPIO17 = PI_LEVEL    -> keys go to the Pi
 #   disconnected -> FPGA on screen -> GPIO17 = other level -> no keys to the Pi
-# The firmware on the cabinet's Due sends keys to the Pi while D8 is LOW (the
-# reverse of controllers/due_interface.c), so PI_LEVEL defaults to LOW. Set
-# ARCADE_PI_LEVEL=high if the Due is reflashed with the repo's firmware.
+# controllers/due_interface.c sends keys to the Pi while D8 is LOW, so
+# PI_LEVEL defaults to LOW. ARCADE_PI_LEVEL=high inverts it.
 # After the Pi comes on screen, keys stay blocked for GUARD seconds (default 2)
 # before reaching the Pi. This covers the switch or monitor settling, so a
 # button meant for the FPGA can't start something on the Pi menu.
