@@ -4,7 +4,7 @@
 
 The canonical default is the public arcade repository's [JA pin map](https://github.com/USAFA-ECE/ece383-arcade/blob/main/design/README.md#ja-pin-map), with its [Vivado pin fragment](https://github.com/USAFA-ECE/ece383-arcade/blob/main/design/reference/arcade-ja.xdc) and [connector drawing](https://github.com/USAFA-ECE/ece383-arcade/blob/main/design/previews/ja-port.svg). Use the corresponding files in a verified local checkout or fetch them at the recorded arcade-repository commit, preferably the same revision used for ELFintoBIT. No private credentials or local PDF are required. Adapt the XDC fragment's port names to the actual design rather than adding duplicate or unused constraints.
 
-The table below is a convenience snapshot; check it against the selected repository revision. Explicit user wiring overrides take precedence. `~/Downloads/FinalProject.pdf`, section 9, page 5, is an optional supplemental reference if supplied; resolve conflicting references before modifying pins. These FPGA balls apply specifically to **Nexys Video / xc7a200tsbg484-1**. Check another board independently.
+The table below is a convenience snapshot; check it against the selected repository revision. Explicit user wiring overrides take precedence. A user-supplied pinout PDF is an optional supplemental reference; resolve conflicting references before modifying pins. These FPGA balls apply specifically to **Nexys Video / xc7a200tsbg484-1**. Check another board independently.
 
 | Function | Header | FPGA ball | FPGA direction | Standard |
 |---|---|---|---|---|
