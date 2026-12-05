@@ -1,0 +1,14 @@
+[Unit]
+Description=Update the arcade repo from GitHub at boot
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=arcade
+Environment=HOME=/home/arcade
+ExecStart=/home/arcade/arcade/tools/arcade-update.sh
+TimeoutStartSec=180
+
+[Install]
+WantedBy=multi-user.target

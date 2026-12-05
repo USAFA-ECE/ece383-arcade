@@ -1,0 +1,14 @@
+[Unit]
+Description=Arcade kiosk menu and FPGA loader (PHP, loopback only)
+After=network.target
+
+[Service]
+User=arcade
+WorkingDirectory=/home/arcade/arcade
+Environment=PHP_CLI_SERVER_WORKERS=4
+ExecStart=/usr/bin/php -S 127.0.0.1:8000 -t server
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target
