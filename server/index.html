@@ -64,6 +64,15 @@
   .card:focus .title { color: var(--cyan); }
   .card:focus, .card:hover { outline: .25rem solid var(--cyan); outline-offset: .1rem; border-color: var(--cyan); z-index: 3; }
   .card:focus .play { background: var(--cyan); color: #00131a; }
+  /* class-year folders */
+  .card.folder .art { background: linear-gradient(135deg, #1d2a4a, #2c1a46); }
+  .card.folder .mosaic { position: absolute; inset: 0; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: .3rem; padding: .3rem; }
+  .card.folder .mosaic.n1 { grid-template-columns: 1fr; grid-template-rows: 1fr; }
+  .card.folder .mosaic.n2 { grid-template-rows: 1fr; }
+  .card.folder .mosaic div { background: #0d1024 center / cover no-repeat; border-radius: .5rem; }
+  .card.folder .yr { position: relative; font-size: 3.4rem; font-weight: 900; color: #fff; text-shadow: 0 .2rem 1.2rem rgba(0,0,0,.85), 0 0 .3rem rgba(0,0,0,.9); letter-spacing: .04em; }
+  .card.folder .play { font-size: 1.2rem; }
+  #crumb { color: var(--dim); font-size: .9rem; font-weight: 600; margin-left: 1rem; }
   .empty { color: var(--dim); padding: 3rem; text-align: center; border: 1px dashed var(--line); border-radius: 1rem; }
 
   /* ---- panels / buttons ---- */
@@ -150,7 +159,7 @@
 
 <main>
   <section class="view active" id="v-games">
-    <h2>Choose your game</h2>
+    <h2 id="gamesTitle">Choose a class year</h2>
     <div class="grid" id="grid"></div>
   </section>
 
@@ -235,10 +244,49 @@ $$('.tab').forEach(t => t.addEventListener('click', () => { showView(t.dataset.v
 const currentView = () => $('.tab.active').dataset.view;
 
 /* ---------------- games ---------------- */
+// Games are grouped into one folder per class year (from the C25/C26/... prefix of
+// the bitstream name), oldest class first. Games without a year go in "Other".
+let allGames = [], openYear = null;   // openYear: null = folder list, else a folder key
+const yearKey = g => g.year ? String(g.year) : 'other';
+const yearName = k => k === 'other' ? 'Other' : 'Class of ' + k;
+function folders() {
+  const map = new Map();
+  for (const g of allGames) { const k = yearKey(g); if (!map.has(k)) map.set(k, []); map.get(k).push(g); }
+  return [...map.entries()]
+    .sort(([a], [b]) => a === 'other' ? 1 : b === 'other' ? -1 : Number(a) - Number(b))
+    .map(([key, list]) => ({ key, games: list.sort((x, y) => x.title.localeCompare(y.title)) }));
+}
 async function loadGames() {
-  const { games } = await api('games');
+  allGames = (await api('games')).games || [];
+  renderGames();
+}
+function renderGames(focusKey) {
   const grid = $('#grid');
-  if (!games.length) { grid.innerHTML = '<div class="empty">No games found. Add rows to server/bitstreams.csv.</div>'; return; }
+  if (!allGames.length) { $('#gamesTitle').textContent = 'Choose your game'; grid.innerHTML = '<div class="empty">No games found. Add rows to server/bitstreams.csv.</div>'; return; }
+  const fs = folders();
+  const open = openYear !== null && fs.find(f => f.key === openYear);
+  if (!open) {
+    openYear = null;
+    $('#gamesTitle').textContent = 'Choose a class year';
+    grid.innerHTML = fs.map(f => {
+      const pics = f.games.filter(g => g.image).slice(0, 4);
+      const n = f.games.length;
+      return `
+      <div class="card folder" tabindex="0" data-key="${esc(f.key)}">
+        <div class="art">
+          ${pics.length ? `<div class="mosaic n${pics.length}">${pics.map(g => `<div style="background-image:url('${esc(g.image)}')"></div>`).join('')}</div>` : ''}
+          <div class="yr">${esc(f.key === 'other' ? 'Other' : "'" + f.key.slice(2))}</div>
+        </div>
+        <div class="meta"><div><div class="title">${esc(yearName(f.key))}</div><div class="desc">${n} game${n === 1 ? '' : 's'} · Press A to open</div></div><div class="play">▸</div></div>
+      </div>`;
+    }).join('');
+    $$('.card', grid).forEach(c => c.addEventListener('click', () => { openYear = c.dataset.key; renderGames(); }));
+    const target = (focusKey && $$('.card', grid).find(c => c.dataset.key === focusKey)) || $('.card', grid);
+    if (target && !overlayOpen) target.focus();
+    return;
+  }
+  const games = open.games;
+  $('#gamesTitle').innerHTML = `${esc(yearName(open.key))}<span id="crumb">B: back to class years</span>`;
   grid.innerHTML = games.map((g, i) => `
     <div class="card ${g.exists ? '' : 'missing'}" tabindex="0" data-i="${i}">
       <div class="art">
@@ -247,7 +295,11 @@ async function loadGames() {
       <div class="meta"><div><div class="title">${esc(g.title)}</div><div class="desc">${esc(g.exists ? (g.desc || 'Press A to play') : 'Bitstream file missing')}</div></div><div class="play">▶</div></div>
     </div>`).join('');
   $$('.card', grid).forEach(c => c.addEventListener('click', () => launch(games[c.dataset.i])));
-  const first = $('.card', grid); if (first && !$('.overlay-open')) first.focus();
+  const first = $('.card', grid); if (first && !overlayOpen) first.focus();
+}
+function closeFolder() {
+  if (openYear === null) return false;
+  const k = openYear; openYear = null; renderGames(k); return true;
 }
 
 /* ---------------- overlay ---------------- */
@@ -376,7 +428,10 @@ function move(dir) {
 }
 function back() {
   if (overlayOpen) { if (onBack) onBack(); return; }
-  if (currentView() !== 'games') { showView('games'); $('.card')?.focus(); }
+  if (currentView() !== 'games') { showView('games'); $('.card')?.focus(); return; }
+  // In a class-year folder, B goes back to the folder list, unless focus is up
+  // on the tabs. (In the folder list there is nowhere further back to go.)
+  if (!document.activeElement?.classList.contains('tab')) closeFolder();
 }
 addEventListener('keydown', e => {
   lamp(e, true);
