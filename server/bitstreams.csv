@@ -9,3 +9,4 @@ Raycasting Engine,C27AndersEnga_RaycastingEngine.bit,C27AndersEnga_RaycastingEng
 Crossy Road,C28AsherSpeicher_CrossyRoad.bit,C28AsherSpeicher_CrossyRoad.png,Crossy Road by Asher Speicher C/O 2028. NES controller support. Packaged from pure HDL; board testing pending.
 Doodle Jump,C26JohnRust_DoodleJump.bit,C26JohnRust_DoodleJump.png,Doodle Jump by John Rust C/O 2026. Embedded application and cabinet NES pins verified. Timing violations remain; board testing pending.
 Tetris,C26JonathanWatson_Tetris.bit,C26JonathanWatson_Tetris.png,Tetris by Jonathan Watson C/O 2026. Embedded application and cabinet NES pins verified. Timing violations remain; board testing pending.
+First-Person 3D Maze,C26DustinMock_FirstPerson3DMaze.bit,C26DustinMock_FirstPerson3DMaze.png,"Experimental first-person 3D maze by Dustin Mock C/O 2026. Onboard buttons only. Severe timing violations and original rendering failure; draft, untested."
