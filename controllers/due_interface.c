@@ -19,7 +19,9 @@ const uint8_t EMU2_LATCH = 5;
 const uint8_t EMU2_CLOCK = 6;
 const uint8_t EMU2_DATA  = 7;
 
-// Enable/disable HID keyboard output to the Pi (HIGH = enabled)
+// Enable/disable HID keyboard output to the Pi (LOW = enabled, HIGH = blocked).
+// Driven by Pi GPIO17 from tools/hdmi-mode.sh: LOW only while the Pi is on screen.
+// Unconnected, the pull-up reads HIGH, so the Pi gets no keys.
 const uint8_t MODE_PIN = 8;
 
 // HDMI switch "button press" output (drives NPN base via resistor)
@@ -170,7 +172,7 @@ void tick1kHz()
   hdmiPressStopIfDone();
 
   // -------- HID keyboard output (Controller 1 only) --------
-  if (digitalRead(MODE_PIN) == LOW) {
+  if (digitalRead(MODE_PIN) == HIGH) {
     if (lastSentMaskC1) {
       Keyboard.releaseAll();
       lastSentMaskC1 = 0;
