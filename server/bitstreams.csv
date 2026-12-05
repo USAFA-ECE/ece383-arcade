@@ -5,4 +5,6 @@ Flappy Bird,C26PaytonNunn_FlappyBird.bit,C26PaytonNunn_Flappy.jpg,"Flappy Bird b
 GameBoy-SuperMarioLand2,C26EthanChapman_GameBoy_SML2.bit,C26EthanChapman_GameBoy_SML2.jpg,"Game Boy emulator with embedded Super Mario Land 2 by Ethan Chapman C/O 2026"
 Space Invaders,C26SamuelQuick_SpaceInvaders.bit,C26SamuelQuick_SpaceInvaders.png,Space Invaders by Samuel Quick C/O 2026. Packaged with embedded application; board testing pending and setup timing violations remain.
 Jetpack Joyride,C26JakeMiller_JetpackJoyride.bit,C26JakeMiller_JetpackJoyride.png,Jetpack Joyride by Jake Miller C/O 2026. Embedded application and cabinet NES pins verified. Timing/clock limitations remain; board testing pending.
+Raycasting Engine,C27AndersEnga_RaycastingEngine.bit,C27AndersEnga_RaycastingEngine.png,"Raycasting Engine by Anders Enga C/O 2027. NES D-pad or Nexys Video buttons: Up/Down move; Left/Right turn. Timing violations remain; SRAM programming succeeded, gameplay unverified."
+Crossy Road,C28AsherSpeicher_CrossyRoad.bit,C28AsherSpeicher_CrossyRoad.png,Crossy Road by Asher Speicher C/O 2028. NES controller support. Packaged from pure HDL; board testing pending.
 Doodle Jump,C26JohnRust_DoodleJump.bit,C26JohnRust_DoodleJump.png,Doodle Jump by John Rust C/O 2026. Embedded application and cabinet NES pins verified. Timing violations remain; board testing pending.
