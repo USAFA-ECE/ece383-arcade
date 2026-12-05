@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ECE 383 Arcade</title>
+<style>
+  :root {
+    --bg: #07080f; --panel: #0f1220; --panel2: #151a2e; --line: #252c4a;
+    --text: #e8ecff; --dim: #8089b3;
+    --cyan: #27e1ff; --pink: #ff3ea5; --amber: #ffc93c; --green: #38f58b; --red: #ff5470;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html { font-size: clamp(14px, 1.7vmin, 30px); }
+  body {
+    margin: 0; height: 100vh; overflow: hidden; color: var(--text);
+    font-family: "Segoe UI", "Helvetica Neue", Roboto, system-ui, sans-serif;
+    background: var(--bg);
+    display: grid; grid-template-rows: auto 1fr auto;
+  }
+  body.idle { cursor: none; }
+
+  header {
+    display: flex; align-items: center; gap: 2rem; padding: 1.1rem 2.2rem;
+    border-bottom: 1px solid var(--line); background: var(--bg); z-index: 2;
+  }
+  .logo { font-weight: 900; letter-spacing: .18em; font-size: 1.5rem; white-space: nowrap;
+          color: var(--cyan); }
+  .logo small { display: block; font-size: .6rem; letter-spacing: .5em; color: var(--dim);  }
+  nav { display: flex; gap: .6rem; }
+  .tab { padding: .6rem 1.4rem; border-radius: 999px; border: 1px solid transparent; color: var(--dim); font-weight: 700; letter-spacing: .08em; text-transform: uppercase; font-size: .85rem; cursor: pointer; }
+  .tab.active { color: var(--text); background: var(--panel2); border-color: var(--line); }
+  .spacer { flex: 1; }
+  .pills { display: flex; gap: .6rem; flex-wrap: wrap; justify-content: flex-end; }
+  .pill { display: flex; align-items: center; gap: .55rem; padding: .4rem .9rem; border-radius: 999px; background: var(--panel); border: 1px solid var(--line); font-size: .8rem; color: var(--dim); white-space: nowrap; }
+  .pill b { color: var(--text); font-weight: 600; }
+  .dot { width: .6rem; height: .6rem; border-radius: 50%; background: var(--dim); }
+  .dot.ok { background: var(--green); }
+  .dot.warn { background: var(--amber); }
+  .dot.bad { background: var(--red); }
+  .dot.busy { background: var(--cyan); }
+  @keyframes blink { 50% { opacity: .25; } }
+  #clock { font-variant-numeric: tabular-nums; color: var(--dim); font-size: 1.1rem; font-weight: 600; min-width: 4.5rem; text-align: right; }
+
+  main { position: relative; padding: 2.2rem 2.6rem; overflow: hidden; z-index: 1; }
+  .view { display: none; height: 100%; }
+  .view.active { display: block; }
+  @keyframes fade { from { opacity: 0; transform: translateY(.6rem); } }
+  h2 { margin: 0 0 1.4rem; font-size: 1rem; letter-spacing: .3em; text-transform: uppercase; color: var(--dim); font-weight: 700; }
+
+  /* ---- game cards ---- */
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(27rem, 1fr)); gap: 1.8rem; padding: .6rem; }
+  .card { position: relative; border-radius: 1.1rem; background: var(--panel); border: 2px solid var(--line); overflow: hidden; cursor: pointer; outline: none; }
+  .card .art { position: relative; aspect-ratio: 16/10; background: linear-gradient(135deg, #1b2144, #2a1640); overflow: hidden; display: grid; place-items: center; }
+  .card .art .bgimg { display: none; }
+  .card .art img { position: relative; max-width: 100%; max-height: 100%; object-fit: contain; image-rendering: auto; }
+  .card .art .ph { position: relative; font-size: 4rem; font-weight: 900; color: rgba(255,255,255,.25); }
+  .card .meta { padding: 1rem 1.2rem 1.1rem; display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+  .card .title { font-size: 1.25rem; font-weight: 800; letter-spacing: .02em; }
+  .card .desc { color: var(--dim); font-size: .85rem; margin-top: .2rem; }
+  .card .play { flex: none; width: 2.6rem; height: 2.6rem; border-radius: 50%; display: grid; place-items: center; background: var(--panel2); color: var(--cyan); font-size: 1rem; border: 1px solid var(--line); }
+  .card.missing { opacity: .45; }
+  .card:focus .title { color: var(--cyan); }
+  .card:focus, .card:hover { outline: .25rem solid var(--cyan); outline-offset: .1rem; border-color: var(--cyan); z-index: 3; }
+  .card:focus .play { background: var(--cyan); color: #00131a; }
+  .empty { color: var(--dim); padding: 3rem; text-align: center; border: 1px dashed var(--line); border-radius: 1rem; }
+
+  /* ---- panels / buttons ---- */
+  .cols { display: grid; grid-template-columns: 1.1fr 1fr; gap: 2rem; align-items: start; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 1.1rem; padding: 1.6rem 1.8rem; }
+  dl { display: grid; grid-template-columns: max-content 1fr; gap: .7rem 1.6rem; margin: 0; }
+  dt { color: var(--dim); } dd { margin: 0; font-weight: 600; word-break: break-word; }
+  .btns { display: grid; gap: 1rem; }
+  .btn { display: flex; align-items: center; gap: 1rem; padding: 1rem 1.4rem; border-radius: .9rem; background: var(--panel2); border: 2px solid var(--line); font-weight: 700; font-size: 1.05rem; cursor: pointer; outline: none; }
+  .btn small { display: block; font-weight: 400; color: var(--dim); font-size: .8rem; margin-top: .15rem; }
+  .btn .ico { font-size: 1.5rem; width: 2rem; text-align: center; }
+  .btn:focus, .btn:hover { border-color: var(--cyan); background: #1c2748; }
+  .btn.danger:focus, .btn.danger:hover { border-color: var(--red); }
+  .btn.primary { background: linear-gradient(90deg, #12475a, #4a1740); }
+  .tab:focus, .tab:hover { color: var(--text); border-color: var(--cyan); outline: none; }
+
+  /* ---- controller test ---- */
+  .padwrap { display: grid; place-items: center; gap: 2rem; }
+  .nes { position: relative; width: 44rem; max-width: 90%; aspect-ratio: 2.6/1; background: #2b2d3d; border-radius: 1.4rem; border: .35rem solid #3c3f57; }
+  .nes .k { position: absolute; display: grid; place-items: center; font-weight: 800; color: #8b90b8; background: #14162a; border: 2px solid #3c3f57; user-select: none; }
+  .nes .k.on { background: var(--cyan); color: #00131a; border-color: #fff; }
+  .nes .dp { width: 11%; height: 28.8%; border-radius: .5rem; font-size: 1.3rem; }
+  .nes .ab { width: 12%; height: 31%; border-radius: 50%; font-size: 1.4rem; }
+  .nes .ab.on { background: var(--pink); color: #fff; }
+  .nes .sm { width: 12%; height: 9%; border-radius: 999px; font-size: .7rem; letter-spacing: .1em; }
+  #u { left: 13.5%; top: 6%; } #l { left: 2.5%; top: 35.5%; } #r { left: 24.5%; top: 35.5%; } #d { left: 13.5%; top: 65%; }
+  #sel { left: 38%; top: 66%; } #sta { left: 53%; top: 66%; } #bb { left: 68%; top: 38%; } #aa { left: 83%; top: 38%; }
+  .tcols { grid-template-columns: 1fr 1.1fr; }
+  .btns.row { grid-template-columns: repeat(3, 1fr); }
+  .btns.row .btn { flex-direction: column; text-align: center; gap: .3rem; }
+    #checks { list-style: none; margin: 0; padding: 0; display: grid; gap: .7rem; }
+  #checks li { display: grid; grid-template-columns: 1.6rem 1fr; gap: .8rem; align-items: baseline; }
+  #checks .st { font-weight: 900; text-align: center; color: var(--dim); }
+  #checks .ok .st { color: var(--green); } #checks .warn .st { color: var(--amber); } #checks .bad .st { color: var(--red); } #checks .run .st { color: var(--cyan); }
+  #checks small { display: block; color: var(--dim); font-size: .8rem; }
+  .nes .k.target { border-color: var(--amber); color: var(--amber); background: #3a2e0c; }
+  #prompt { font-size: 1.5rem; font-weight: 700; min-height: 4.2rem; text-align: center; }
+  #prompt small { display: block; font-size: .9rem; font-weight: 400; color: var(--dim); margin-top: .3rem; }
+  #lastkey { font-size: 1.2rem; color: var(--dim); min-height: 1.6rem; }
+  #lastkey b { color: var(--text); font-family: ui-monospace, Menlo, monospace; background: var(--panel2); padding: .2rem .7rem; border-radius: .4rem; border: 1px solid var(--line); }
+  .hint { color: var(--dim); max-width: 46rem; text-align: center; line-height: 1.5; }
+
+  /* ---- footer ---- */
+  footer { display: flex; gap: 2rem; align-items: center; padding: .9rem 2.2rem; border-top: 1px solid var(--line); background: var(--bg); color: var(--dim); font-size: .85rem; z-index: 2; }
+  kbd { display: inline-block; min-width: 1.7rem; text-align: center; padding: .15rem .5rem; border-radius: .4rem; background: var(--panel2); border: 1px solid var(--line); border-bottom-width: 3px; color: var(--text); font-family: ui-monospace, Menlo, monospace; font-size: .8rem; margin-right: .35rem; }
+
+  /* ---- overlay ---- */
+  #overlay { position: fixed; inset: 0; display: none; place-items: center; background: rgba(4,5,12,.96); z-index: 50; }
+  #overlay.show { display: grid; }
+  .dialog { width: min(56rem, 88vw); background: var(--panel); border: 2px solid var(--line); border-radius: 1.4rem; padding: 2.4rem 2.8rem; text-align: center; }
+  .dialog h1 { margin: .6rem 0 .5rem; font-size: 2rem; }
+  .dialog p { color: var(--dim); line-height: 1.55; margin: .4rem 0; font-size: 1.05rem; }
+  .dialog .big { font-size: 4.5rem; line-height: 1; }
+  .dialog pre { text-align: left; max-height: 14rem; overflow: auto; background: #080a14; border: 1px solid var(--line); border-radius: .7rem; padding: 1rem; font-size: .8rem; color: #b6c0ee; white-space: pre-wrap; }
+  .dialog .actions { display: flex; gap: 1rem; justify-content: center; margin-top: 1.8rem; flex-wrap: wrap; }
+  .dialog .actions .btn { min-width: 14rem; justify-content: center; }
+    .spin { animation: rot 1s steps(12) infinite; width: 5rem; height: 5rem; margin: 0 auto; border-radius: 50%; border: .45rem solid var(--line); border-top-color: var(--cyan); border-right-color: var(--pink); }
+  @keyframes rot { to { transform: rotate(360deg); } }
+  .bar { height: .5rem; border-radius: 99px; background: var(--panel2); overflow: hidden; margin: 1.6rem auto 0; width: 70%; }
+  .bar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--cyan), var(--pink)); }
+  .ok-c { color: var(--green); } .bad-c { color: var(--red); }
+
+  #toast { position: fixed; left: 50%; bottom: 4.5rem; transform: translate(-50%, 0); opacity: 0; pointer-events: none; background: var(--panel2); border: 1px solid var(--cyan); padding: .8rem 1.6rem; border-radius: 999px; z-index: 60; }
+  #toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">ARCADE<small>ECE 383</small></div>
+  <nav id="tabs">
+    <div class="tab active" data-view="games" tabindex="0">Games</div>
+    <div class="tab" data-view="controls" tabindex="0">Test</div>
+    <div class="tab" data-view="system" tabindex="0">System</div>
+  </nav>
+  <div class="spacer"></div>
+  <div class="pills">
+    <div class="pill"><span class="dot" id="dFpga"></span><span id="tFpga">FPGA …</span></div>
+    <div class="pill"><span class="dot" id="dDue"></span><span id="tDue">Controls …</span></div>
+    <div class="pill" id="pLoaded" hidden><span class="dot ok"></span><span>Loaded: <b id="tLoaded"></b></span></div>
+  </div>
+  <div id="clock"></div>
+</header>
+
+<main>
+  <section class="view active" id="v-games">
+    <h2>Choose your game</h2>
+    <div class="grid" id="grid"></div>
+  </section>
+
+  <section class="view" id="v-controls">
+    <h2>Cabinet self-test</h2>
+    <div class="cols tcols">
+      <div>
+        <div class="panel"><ul id="checks"></ul></div>
+        <div class="btns row" style="margin-top:1.2rem">
+          <div class="btn primary" tabindex="0" id="bButtons"><span class="ico">▶</span><div>Test buttons<small>Both players, one button at a time</small></div></div>
+          <div class="btn" tabindex="0" id="bChecks"><span class="ico">↻</span><div>Re-run checks<small>USB, FPGA, update</small></div></div>
+          <div class="btn" tabindex="0" id="bProg"><span class="ico">⚡</span><div>Test FPGA programming<small>Loads the first game</small></div></div>
+        </div>
+      </div>
+      <div class="padwrap">
+        <div class="nes">
+          <div class="k dp" id="u">▲</div><div class="k dp" id="l">◀</div><div class="k dp" id="r">▶</div><div class="k dp" id="d">▼</div>
+          <div class="k sm" id="sel">SELECT</div><div class="k sm" id="sta">START</div>
+          <div class="k ab" id="bb">B</div><div class="k ab" id="aa">A</div>
+        </div>
+        <div id="prompt">Press any button to see it light up.</div>
+        <div class="hint">Both players send the same keys to the Pi (arrows, <kbd>a</kbd> <kbd>b</kbd>, Select = <kbd>Space</kbd>, Start = <kbd>Enter</kbd>), so the Pi can’t tell them apart: the button test asks for Player 1, then Player 2.</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="view" id="v-system">
+    <h2>System</h2>
+    <div class="cols">
+      <div class="panel"><dl id="info"></dl></div>
+      <div class="btns">
+        <div class="btn primary" tabindex="0" id="bUpdate"><span class="ico">⟳</span><div>Check for updates<small>Pull the latest games and menu from GitHub</small></div></div>
+        <div class="btn" tabindex="0" id="bDetect"><span class="ico">⌁</span><div>Re-detect FPGA<small>Query the Nexys Video over USB-JTAG</small></div></div>
+        <div class="btn" tabindex="0" id="bReload"><span class="ico">↻</span><div>Reload menu<small>Restart this page</small></div></div>
+        <div class="btn danger" tabindex="0" id="bReboot"><span class="ico">↺</span><div>Reboot Pi<small>The FPGA keeps running its game</small></div></div>
+        <div class="btn danger" tabindex="0" id="bOff"><span class="ico">■</span><div>Shut down Pi<small>Safe to remove power afterwards</small></div></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <span><kbd>▲</kbd><kbd>▼</kbd><kbd>◀</kbd><kbd>▶</kbd> Move</span>
+  <span><kbd>A</kbd><kbd>Start</kbd> Select</span>
+  <span><kbd>B</kbd> Back</span>
+  <span><kbd>Select</kbd> Next tab</span>
+  <span class="spacer"></span>
+  <span id="ver"></span>
+</footer>
+
+<div id="overlay"><div class="dialog" id="dialog"></div></div>
+<div id="toast"></div>
+
+<script>
+'use strict';
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+async function api(action, params = {}, post = false) {
+  const qs = new URLSearchParams({ action, ...params });
+  const r = await fetch('api.php?' + qs, { method: post ? 'POST' : 'GET', headers: post ? { 'X-Arcade': '1' } : {}, cache: 'no-store' });
+  return r.json();
+}
+
+/* ---------------- toast / clock / idle cursor ---------------- */
+let toastT;
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 3500); }
+setInterval(() => { $('#clock').textContent = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); }, 1000);
+let idleT; addEventListener('mousemove', () => { document.body.classList.remove('idle'); clearTimeout(idleT); idleT = setTimeout(() => document.body.classList.add('idle'), 3000); });
+document.body.classList.add('idle');
+
+/* ---------------- views ---------------- */
+function showView(name) {
+  $$('.view').forEach(v => v.classList.toggle('active', v.id === 'v-' + name));
+  $$('.tab').forEach(t => t.classList.toggle('active', t.dataset.view === name));
+  if (name === 'system') refreshStatus(false);
+  if (name === 'controls') runChecks();
+  else if (bt.active) stopButtonTest('cancelled');
+}
+$$('.tab').forEach(t => t.addEventListener('click', () => { showView(t.dataset.view); }));
+const currentView = () => $('.tab.active').dataset.view;
+
+/* ---------------- games ---------------- */
+async function loadGames() {
+  const { games } = await api('games');
+  const grid = $('#grid');
+  if (!games.length) { grid.innerHTML = '<div class="empty">No games found. Add rows to server/bitstreams.csv.</div>'; return; }
+  grid.innerHTML = games.map((g, i) => `
+    <div class="card ${g.exists ? '' : 'missing'}" tabindex="0" data-i="${i}">
+      <div class="art">
+        ${g.image ? `<div class="bgimg" style="background-image:url('${esc(g.image)}')"></div><img src="${esc(g.image)}" alt="">` : `<div class="ph">${esc(g.title[0])}</div>`}
+      </div>
+      <div class="meta"><div><div class="title">${esc(g.title)}</div><div class="desc">${esc(g.exists ? (g.desc || 'Press A to play') : 'Bitstream file missing')}</div></div><div class="play">▶</div></div>
+    </div>`).join('');
+  $$('.card', grid).forEach(c => c.addEventListener('click', () => launch(games[c.dataset.i])));
+  const first = $('.card', grid); if (first && !$('.overlay-open')) first.focus();
+}
+
+/* ---------------- overlay ---------------- */
+let overlayOpen = false, onBack = null;
+function openOverlay(html, buttons = [], back = null) {
+  const d = $('#dialog');
+  d.innerHTML = html + (buttons.length ? '<div class="actions"></div>' : '');
+  const box = $('.actions', d);
+  buttons.forEach(b => {
+    const el = document.createElement('div');
+    el.className = 'btn ' + (b.cls || ''); el.tabIndex = 0; el.textContent = b.label;
+    el.addEventListener('click', b.fn); box.appendChild(el);
+  });
+  $('#overlay').classList.add('show'); overlayOpen = true; onBack = back;
+  const f = box && $('.btn', box); if (f) (box.querySelector('.btn.first') || f).focus();
+}
+function closeOverlay() { $('#overlay').classList.remove('show'); overlayOpen = false; onBack = null; (lastFocus && document.contains(lastFocus) ? lastFocus : $('.card, .tab')).focus(); }
+let lastFocus = null;
+
+/* ---------------- launching a game ---------------- */
+let launching = false;
+async function launch(g) {
+  if (launching) return;
+  if (!g.exists) { toast('That game’s bitstream file is missing.'); return; }
+  launching = true; lastFocus = document.activeElement;
+  openOverlay(`<div class="spin"></div><h1>Loading ${esc(g.title)}</h1><p>Programming the FPGA over USB-JTAG…</p><div class="bar"><i id="bar"></i></div>`, [], null);
+  let pct = 0; const tick = setInterval(() => { pct = Math.min(92, pct + (92 - pct) * 0.08 + 0.4); $('#bar').style.width = pct + '%'; }, 250);
+  let r;
+  try { r = await api('load', { name: g.file }, true); } catch (e) { r = { ok: false, log: String(e) }; }
+  clearInterval(tick); launching = false;
+  if (r.ok) {
+    openOverlay(`<div class="big ok-c">✓</div><h1>${esc(g.title)} is ready</h1>
+      <p>Press the <b>silver HDMI button</b> on the cabinet to switch the display to the FPGA.<br>Both controllers now play the game.</p>
+      <p style="font-size:.85rem">Programmed in ${r.seconds}s</p>`,
+      [{ label: 'Back to menu', fn: closeOverlay, cls: 'first' }, { label: 'Reload game', fn: () => { closeOverlay(); launch(g); } }], closeOverlay);
+    refreshStatus(false);
+  } else {
+    openOverlay(`<div class="big bad-c">✕</div><h1>Couldn’t load ${esc(g.title)}</h1>
+      <p>${esc(r.error || 'The programmer reported an error. Check that the Nexys Video is powered and its PROG/USB-JTAG cable is connected.')}</p>
+      ${r.log ? `<pre>${esc(r.log)}</pre>` : ''}`,
+      [{ label: 'Try again', fn: () => { closeOverlay(); launch(g); }, cls: 'first' }, { label: 'Back', fn: closeOverlay }], closeOverlay);
+  }
+}
+
+/* ---------------- status ---------------- */
+let knownCommit = null;
+function fmtUp(s) { const d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60); return (d ? d + 'd ' : '') + (h ? h + 'h ' : '') + m + 'm'; }
+function setPill(dot, txt, cls, text) { $(dot).className = 'dot ' + cls; $(txt).innerHTML = text; }
+let detected = null;
+async function refreshStatus(detect) {
+  let s; try { s = await api('status', detect ? { detect: 1 } : {}); } catch { setPill('#dFpga', '#tFpga', 'bad', 'Menu server offline'); return null; }
+  if (s.detect && !s.detect.busy) detected = s.detect;
+  if (s.busy) setPill('#dFpga', '#tFpga', 'busy', 'FPGA <b>programming…</b>');
+  else if (!s.cable) setPill('#dFpga', '#tFpga', 'bad', 'FPGA <b>no JTAG cable</b>');
+  else if (detected && detected.ok) setPill('#dFpga', '#tFpga', 'ok', `FPGA <b>${esc(detected.model || 'detected')}</b>`);
+  else if (detected && !detected.ok) setPill('#dFpga', '#tFpga', 'warn', 'FPGA <b>not responding</b> (power?)');
+  else setPill('#dFpga', '#tFpga', 'warn', 'FPGA <b>cable connected</b>');
+  setPill('#dDue', '#tDue', s.due ? 'ok' : 'bad', s.due ? 'Controls <b>Due online</b>' : 'Controls <b>Due not found</b>');
+  $('#pLoaded').hidden = !s.loaded; if (s.loaded) $('#tLoaded').textContent = s.loaded.title;
+  const v = s.version || {}; $('#ver').textContent = v.commit ? `v ${v.commit} · ${v.date}` : '';
+  if (knownCommit && v.commit && v.commit !== knownCommit) { toast('Updated — reloading…'); setTimeout(() => location.reload(), 1200); }
+  knownCommit = v.commit || knownCommit;
+  const u = s.update || {}, when = u.time ? new Date(u.time * 1000).toLocaleString() : 'never';
+  const res = { CHANGED: 'updated', UNCHANGED: 'up to date', OFFLINE: 'offline', ERROR: 'error' }[u.result] || '—';
+  $('#info').innerHTML = [
+    ['Hostname', s.host], ['Address', (s.ips || []).join(', ') || '—'], ['Uptime', fmtUp(s.uptime)], ['CPU temp', s.tempC != null ? s.tempC + ' °C' : '—'],
+    ['FPGA', detected ? (detected.ok ? `${detected.family || ''} ${detected.model || ''} (${detected.idcode || ''})` : 'not detected') : (s.cable ? 'cable connected (not queried)' : 'no cable')],
+    ['Version', v.commit ? `${v.commit} — ${v.subject}` : 'unknown'], ['Last update check', `${res} · ${when}`],
+  ].map(([k, val]) => `<dt>${esc(k)}</dt><dd>${esc(val)}</dd>`).join('');
+  return s;
+}
+
+/* ---------------- system actions ---------------- */
+$('#bReload').addEventListener('click', () => location.reload());
+$('#bDetect').addEventListener('click', async () => { toast('Detecting FPGA…'); const s = await refreshStatus(true); toast(detected && detected.ok ? 'FPGA detected: ' + (detected.model || '') : 'FPGA not detected — check power and the PROG/JTAG cable'); });
+$('#bUpdate').addEventListener('click', async () => {
+  lastFocus = document.activeElement;
+  openOverlay('<div class="spin"></div><h1>Checking for updates</h1><p>Contacting GitHub…</p>', [], null);
+  let r; try { r = await api('update', {}, true); } catch (e) { r = { ok: false, log: String(e) }; }
+  const res = r.update && r.update.result;
+  if (res === 'CHANGED') { openOverlay('<div class="big ok-c">✓</div><h1>Updated</h1><p>Reloading with the new version…</p>'); setTimeout(() => location.reload(), 1500); return; }
+  const msg = { UNCHANGED: 'You already have the latest version.', OFFLINE: 'Couldn’t reach GitHub. The Pi may be offline.', ERROR: 'The update failed.' }[res] || 'Done.';
+  openOverlay(`<div class="big ${res === 'UNCHANGED' ? 'ok-c' : 'bad-c'}">${res === 'UNCHANGED' ? '✓' : '!'}</div><h1>${esc(msg)}</h1>${res === 'UNCHANGED' ? '' : `<pre>${esc(r.log || '')}</pre>`}`,
+    [{ label: 'OK', fn: closeOverlay, cls: 'first' }], closeOverlay);
+  refreshStatus(false);
+});
+function confirmPower(what, act, icon) {
+  lastFocus = document.activeElement;
+  openOverlay(`<div class="big">${icon}</div><h1>${what} the Pi?</h1><p>${act === 'reboot' ? 'The menu will come back in about a minute.' : 'Wait for the screen to go dark before unplugging.'}</p>`,
+    [{ label: 'Cancel', fn: closeOverlay, cls: 'first' },
+     { label: what, cls: 'danger', fn: async () => { await api('power', { do: act }, true); openOverlay(`<div class="spin"></div><h1>${what}…</h1>`); } }], closeOverlay);
+}
+$('#bReboot').addEventListener('click', () => confirmPower('Reboot', 'reboot', '↺'));
+$('#bOff').addEventListener('click', () => confirmPower('Shut down', 'poweroff', '■'));
+
+/* ---------------- controller test ---------------- */
+const keyMap = { ArrowUp: 'u', ArrowDown: 'd', ArrowLeft: 'l', ArrowRight: 'r', a: 'aa', b: 'bb', ' ': 'sel', Enter: 'sta' };
+const keyName = { ' ': 'Select (Space)', Enter: 'Start (Enter)', a: 'A', b: 'B' };
+const keyLabel = k => keyName[k] || keyName[k.toLowerCase()] || k.replace('Arrow', '') + ' arrow';
+const keyId = k => keyMap[k.length === 1 ? k.toLowerCase() : k];
+function lamp(e, on) {
+  const id = keyMap[e.key.length === 1 ? e.key.toLowerCase() : e.key]; if (!id) return;
+  $('#' + id).classList.toggle('on', on);
+  if (on && !bt.active && currentView() === 'controls') $('#prompt').innerHTML = `Pressed: <b>${esc(keyLabel(e.key))}</b>`;
+}
+
+/* ---------------- spatial navigation ---------------- */
+function focusables() {
+  const root = overlayOpen ? $('#overlay') : document;
+  return $$('[tabindex="0"]', root).filter(el => el.offsetParent !== null && !(overlayOpen === false && el.closest('.view:not(.active)')));
+}
+function move(dir) {
+  const list = focusables(), cur = document.activeElement;
+  if (!list.includes(cur)) { (list[0] || document.body).focus(); return; }
+  const a = cur.getBoundingClientRect(), ax = a.left + a.width / 2, ay = a.top + a.height / 2;
+  let best = null, bestScore = Infinity;
+  for (const el of list) {
+    if (el === cur) continue;
+    const b = el.getBoundingClientRect(), dx = b.left + b.width / 2 - ax, dy = b.top + b.height / 2 - ay;
+    const [main, cross] = dir === 'ArrowLeft' ? [-dx, Math.abs(dy)] : dir === 'ArrowRight' ? [dx, Math.abs(dy)] : dir === 'ArrowUp' ? [-dy, Math.abs(dx)] : [dy, Math.abs(dx)];
+    if (main <= 4) continue;
+    const score = main + cross * 2.5;
+    if (score < bestScore) { bestScore = score; best = el; }
+  }
+  if (best) { best.focus({ preventScroll: false }); best.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
+}
+function back() {
+  if (overlayOpen) { if (onBack) onBack(); return; }
+  if (currentView() !== 'games') { showView('games'); $('.card')?.focus(); }
+}
+addEventListener('keydown', e => {
+  lamp(e, true);
+  if (bt.active) { e.preventDefault(); if (!e.repeat) btKey(e); return; }
+  if (e.repeat && !e.key.startsWith('Arrow')) return;
+  const k = e.key;
+  if (k.startsWith('Arrow')) { e.preventDefault(); move(k); }
+  else if (k === 'Enter' || k === 'a' || k === 'A') { e.preventDefault(); const el = document.activeElement; if (el && el.matches('[tabindex="0"]')) el.click(); }
+  else if (k === ' ') { e.preventDefault(); if (!overlayOpen) nextTab(); else { const el = document.activeElement; if (el && el.matches('[tabindex="0"]')) el.click(); } }
+  else if (k === 'b' || k === 'B' || k === 'Escape' || k === 'Backspace') { e.preventDefault(); back(); }
+});
+function nextTab() {
+  const names = $$('.tab').map(t => t.dataset.view), i = names.indexOf(currentView());
+  showView(names[(i + 1) % names.length]);
+  $('.tab.active').focus();
+}
+addEventListener('keyup', e => lamp(e, false));
+// keep focus on something at all times so the controller always works
+document.addEventListener('focusout', () => setTimeout(() => { if (!document.activeElement || document.activeElement === document.body) { const l = focusables(); (l.find(x => x.classList.contains('active')) || l[0])?.focus(); } }, 0));
+
+
+/* ---------------- self-test ---------------- */
+const EXPECT_IDCODE = '0x3636093';   // XC7A200T (Nexys Video)
+const CHECKS = [
+  ['server', 'Menu server'], ['loader', 'openFPGALoader installed'], ['games', 'Game bitstreams'], ['cable', 'FPGA USB-JTAG cable'],
+  ['fpga', 'FPGA responds (Artix-7 200T)'], ['due', 'Arduino Due on USB'], ['net', 'GitHub updates'], ['p1', 'Player 1 buttons'], ['p2', 'Player 2 buttons'], ['prog', 'FPGA programming'],
+];
+const chk = Object.fromEntries(CHECKS.map(([id, label]) => [id, { label, st: 'pend', msg: 'not run yet' }]));
+function setChk(id, st, msg) { chk[id].st = st; chk[id].msg = msg; renderChecks(); }
+function renderChecks() {
+  const sym = { pend: '·', run: '…', ok: '✓', warn: '!', bad: '✕' };
+  $('#checks').innerHTML = CHECKS.map(([id]) => { const c = chk[id]; return `<li class="${c.st}"><span class="st">${sym[c.st]}</span><div>${esc(c.label)}<small>${esc(c.msg)}</small></div></li>`; }).join('');
+}
+let checking = false;
+async function runChecks() {
+  if (checking) return; checking = true;
+  ['server', 'loader', 'games', 'cable', 'fpga', 'due', 'net'].forEach(id => setChk(id, 'run', 'checking…'));
+  let s = null;
+  for (let n = 0; n < 5; n++) {
+    try { s = await api('status', { detect: 1 }); } catch { s = null; break; }
+    if (!(s.detect && s.detect.busy)) break;
+    await new Promise(r => setTimeout(r, 1500));
+  }
+  if (!s) { setChk('server', 'bad', 'cannot reach api.php'); checking = false; return; }
+  setChk('server', 'ok', `${s.host} · v ${s.version.commit || '?'}`);
+  setChk('loader', s.loader ? 'ok' : 'bad', s.loader ? s.loader : 'not found — run pi/install.sh');
+  const g = (await api('games')).games, miss = g.filter(x => !x.exists);
+  setChk('games', !g.length ? 'bad' : miss.length ? 'warn' : 'ok', !g.length ? 'none found' : `${g.length} available` + (miss.length ? `, ${miss.length} file(s) missing` : ''));
+  setChk('cable', s.cable ? 'ok' : 'bad', s.cable ? 'FTDI programmer seen on USB' : 'not seen — connect the Nexys PROG/UART micro-USB to the Pi');
+  const d = s.detect;
+  if (d && d.busy) setChk('fpga', 'warn', 'programmer busy');
+  else if (d && d.ok) { detected = d; setChk('fpga', d.idcode === EXPECT_IDCODE ? 'ok' : 'warn', `${d.family || ''} ${d.model || ''} ${d.idcode || ''}` + (d.idcode === EXPECT_IDCODE ? '' : ' (unexpected device)')); }
+  else setChk('fpga', 'bad', s.cable ? 'no response — is the Nexys Video powered on?' : 'no cable');
+  setChk('due', s.due ? 'ok' : 'bad', s.due ? 'Due enumerated (controller keyboard)' : 'not seen — check the Due’s native USB cable');
+  const r = (s.update || {}).result;
+  setChk('net', r === 'UNCHANGED' || r === 'CHANGED' ? 'ok' : r === 'OFFLINE' ? 'warn' : r === 'ERROR' ? 'bad' : 'warn', r === 'UNCHANGED' ? 'up to date' : r === 'CHANGED' ? 'updated at last boot' : r === 'OFFLINE' ? 'offline at last check (games still work)' : r === 'ERROR' ? 'last update failed' : 'no update check yet');
+  refreshStatus(false); checking = false;
+}
+$('#bChecks').addEventListener('click', runChecks);
+$('#bProg').addEventListener('click', async () => {
+  const g = (await api('games')).games.find(x => x.exists);
+  if (!g) { setChk('prog', 'bad', 'no game bitstreams to load'); return; }
+  setChk('prog', 'run', `loading ${g.title}…`);
+  const r = await api('load', { name: g.file }, true);
+  setChk('prog', r.ok ? 'ok' : 'bad', r.ok ? `${g.title} programmed in ${r.seconds}s — switch HDMI to FPGA to see it` : (r.error || (r.log || '').split('\n').slice(-2).join(' ')));
+  refreshStatus(false);
+});
+
+// guided button test: each player presses all 8 buttons in turn
+const BTN = [['u', 'UP'], ['d', 'DOWN'], ['l', 'LEFT'], ['r', 'RIGHT'], ['aa', 'A'], ['bb', 'B'], ['sel', 'SELECT'], ['sta', 'START']];
+const bt = { active: false, player: 1, i: 0, fails: [], timer: null };
+$('#bButtons').addEventListener('click', () => { startButtonTest(); });
+function startButtonTest() {
+  Object.assign(bt, { active: true, player: 1, i: 0, fails: [] });
+  setChk('p1', 'run', 'in progress'); setChk('p2', 'pend', 'not run yet');
+  btPrompt();
+}
+function btPrompt() {
+  $$('.nes .k').forEach(k => k.classList.remove('target'));
+  const [id, name] = BTN[bt.i];
+  $('#' + id).classList.add('target');
+  $('#prompt').innerHTML = `Player ${bt.player}: press <b style="color:var(--amber)">${name}</b><small>${bt.i + 1} of 8 · waits 10 s per button · Esc cancels</small>`;
+  clearTimeout(bt.timer); bt.timer = setTimeout(() => btResult(null), 10000);
+}
+function btKey(e) {
+  if (e.key === 'Escape') { stopButtonTest('cancelled'); return; }
+  if (!keyId(e.key)) return;
+  btResult(e.key);
+}
+function btResult(key) {
+  const [id, name] = BTN[bt.i], got = key && keyId(key);
+  if (got !== id) bt.fails.push(key ? `${name} sent ${keyLabel(key)}` : `${name} sent nothing`);
+  if (++bt.i < BTN.length) { btPrompt(); return; }
+  setChk('p' + bt.player, bt.fails.length ? 'bad' : 'ok', bt.fails.length ? bt.fails.join('; ') : 'all 8 buttons correct');
+  if (bt.player === 1) {
+    bt.player = 2; bt.i = 0; bt.fails = []; setChk('p2', 'run', 'in progress');
+    clearTimeout(bt.timer); $$('.nes .k').forEach(k => k.classList.remove('target'));
+    $('#prompt').innerHTML = 'Player 1 done.<small>Now Player 2…</small>';
+    bt.timer = setTimeout(btPrompt, 1800);
+  } else stopButtonTest('done');
+}
+function stopButtonTest(why) {
+  clearTimeout(bt.timer); bt.active = false;
+  $$('.nes .k').forEach(k => k.classList.remove('target'));
+  if (why === 'cancelled') { if (chk.p1.st === 'run') setChk('p1', 'pend', 'cancelled'); if (chk.p2.st === 'run') setChk('p2', 'pend', 'cancelled'); $('#prompt').textContent = 'Button test cancelled.'; }
+  else { const bad = chk.p1.st !== 'ok' || chk.p2.st !== 'ok'; $('#prompt').innerHTML = bad ? '<span class="bad-c">Some buttons need attention</span>' : '<span class="ok-c">All buttons work ✓</span>'; }
+}
+renderChecks();
+
+/* ---------------- boot ---------------- */
+loadGames();
+refreshStatus(true);
+if (location.hash.length > 1) showView(location.hash.slice(1));
+setInterval(() => refreshStatus(false), 15000);
+</script>
+</body>
+</html>
