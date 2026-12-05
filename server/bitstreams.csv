@@ -7,3 +7,4 @@ Space Invaders,C26SamuelQuick_SpaceInvaders.bit,C26SamuelQuick_SpaceInvaders.png
 Jetpack Joyride,C26JakeMiller_JetpackJoyride.bit,C26JakeMiller_JetpackJoyride.png,Jetpack Joyride by Jake Miller C/O 2026. Embedded application and cabinet NES pins verified. Timing/clock limitations remain; board testing pending.
 Raycasting Engine,C27AndersEnga_RaycastingEngine.bit,C27AndersEnga_RaycastingEngine.png,"Raycasting Engine by Anders Enga C/O 2027. NES D-pad or Nexys Video buttons: Up/Down move; Left/Right turn. Timing violations remain; SRAM programming succeeded, gameplay unverified."
 Crossy Road,C28AsherSpeicher_CrossyRoad.bit,C28AsherSpeicher_CrossyRoad.png,Crossy Road by Asher Speicher C/O 2028. NES controller support. Packaged from pure HDL; board testing pending.
+Doodle Jump,C26JohnRust_DoodleJump.bit,C26JohnRust_DoodleJump.png,Doodle Jump by John Rust C/O 2026. Embedded application and cabinet NES pins verified. Timing violations remain; board testing pending.
