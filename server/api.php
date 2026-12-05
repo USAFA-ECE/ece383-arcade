@@ -52,6 +52,11 @@ function clean(string $s): string {
     return trim(preg_replace("/\n{2,}/", "\n", $s) ?? $s);
 }
 
+/** Class year from a bitstream name such as C26JakeMiller_Game.bit -> 2026, or null. */
+function classYear(string $file): ?int {
+    return preg_match('/^C(\d{2})(?=[A-Z_])/', $file, $m) ? 2000 + (int)$m[1] : null;
+}
+
 function games(): array {
     $list = [];
     $fh = @fopen(__DIR__ . '/bitstreams.csv', 'r');
@@ -67,6 +72,7 @@ function games(): array {
             'image'  => ($img !== '' && is_file(__DIR__ . "/images/$img")) ? "images/$img" : null,
             'desc'   => trim($r[3] ?? ''),
             'exists' => is_file(__DIR__ . "/bitstreams/$file"),
+            'year'   => classYear($file),
         ];
     }
     fclose($fh);
@@ -78,7 +84,7 @@ function games(): array {
         $file = basename($path);
         if (in_array($file, $known, true)) continue;
         $title = trim(preg_replace('/([a-z])([A-Z])/', '$1 $2', str_replace(['_', '-'], ' ', preg_replace('/\.bit$/i', '', $file))) ?? $file);
-        $list[] = ['title' => $title, 'file' => $file, 'image' => null, 'desc' => '', 'exists' => true];
+        $list[] = ['title' => $title, 'file' => $file, 'image' => null, 'desc' => '', 'exists' => true, 'year' => classYear($file)];
     }
     return $list;
 }
