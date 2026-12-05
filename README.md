@@ -86,6 +86,8 @@ The loopback binding is for the browser running on the Pi. Keep this unauthentic
 
 ## Package a game with the AI skill
 
+Repository-root [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md) direct Codex and Claude Code to the same packaging skill. Open this checkout in either agent and ask it to package a game; a separate personal skill installation is optional. The detailed workflow is maintained once in `skills/arcade-package/SKILL.md`.
+
 The [Arcade Package skill](skills/arcade-package/SKILL.md) guides an AI coding agent through downloading a GitHub final project, checking cabinet IO, building the game, embedding its Vitis ELF, and generating cover art through Cloudflare Workers AI. Run it on a **Vivado/Vitis development workstation** with a local checkout of this repository.
 
 Open the checkout in your coding agent and give it this prompt; replace the repository URL and identity with the game's details:
