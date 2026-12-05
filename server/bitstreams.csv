@@ -1,5 +1,5 @@
 Title,Bitstream File Name,Picture File Name,Description
-NES Mario,C25SamDutt_FinalProject_Mario.bit,C25SamDutt_FinalProject_Mario.png,"Level one of the original mario brothers by Sam Dutt C/O 2025"
-Breakout,C25SamCook_Breakout_Updated_IO.bit,C25SamCook_breakout.jpg,"Breakout by Sam Cook C/O 2025"
+NES Mario,C25SamDutt_Mario.bit,C25SamDutt_Mario.png,"Level one of the original mario brothers by Sam Dutt C/O 2025"
+Breakout,C25SamCook_Breakout.bit,C25SamCook_Breakout.jpg,"Breakout by Sam Cook C/O 2025"
 Flappy Bird,C26PaytonNunn_FlappyBird.bit,C26PaytonNunn_Flappy.jpg,"Flappy Bird by Payton Nunn C/O 2026"
 GameBoy-SuperMarioLand2,C26EthanChapman_GameBoy_SML2.bit,C26EthanChapman_GameBoy_SML2.jpg,"Game Boy emulator with embedded Super Mario Land 2 by Ethan Chapman C/O 2026"
