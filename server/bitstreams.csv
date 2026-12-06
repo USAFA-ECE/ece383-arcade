@@ -10,3 +10,4 @@ Crossy Road,C28AsherSpeicher_CrossyRoad.bit,C28AsherSpeicher_CrossyRoad.png,Cros
 Doodle Jump,C26JohnRust_DoodleJump.bit,C26JohnRust_DoodleJump.png,Doodle Jump by John Rust C/O 2026. Embedded application and cabinet NES pins verified. Timing violations remain; board testing pending.
 Tetris,C26JonathanWatson_Tetris.bit,C26JonathanWatson_Tetris.png,Tetris by Jonathan Watson C/O 2026. Embedded application and cabinet NES pins verified. Timing violations remain; board testing pending.
 Pac-Man,C26AndresSamson_PacMan.bit,C26AndresSamson_PacMan.png,Pac-Man graphics demonstration by Andres Samson C/O 2026. Displays maze and sprites; no working NES control or integrated game logic. Draft final submission.
+ZoGolf,C27SorenHerzog_ZoGolf.bit,C27SorenHerzog_ZoGolf.png,ZoGolf by Soren Herzog C/O 2027. Requires a PS/2 mouse or trackball plus NES controller. Embedded application; physical testing pending.
