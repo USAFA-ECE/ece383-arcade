@@ -88,7 +88,7 @@ The folder comes only from the **bitstream's file name**. The CSV title, descrip
 | `C2Game.bit` (one digit) | Other |
 | `Mario.bit`, `Breakout_C25.bit` (year not at the start) | Other |
 
-Use the cadet's **graduating class year**, not the year the game was built. To move a game to a different folder, rename its `.bit` file and update its `Bitstream File Name` in `server/bitstreams.csv` to match. A new class year gets its own folder automatically, with no code change. The **Test** tab checks the USB devices, FPGA and update status and has a button tester. The **System** tab shows Pi status, checks for updates, re-detects the FPGA, and reboots or shuts down the Pi.
+Use the cadet's **graduating class year**, not the year the game was built. To move a game to a different folder, rename its `.bit` file and update its `Bitstream File Name` in `server/bitstreams.csv` to match. A new class year gets its own folder automatically, with no code change. The menu uses a retro pixel style with two bundled open-license fonts (`server/fonts/`), so it needs no internet connection. It is tuned for the Pi 3B+ drawing 1920×1080: pictures are scaled once in the browser to their on-screen size, and the style avoids blur, gradients and transparency on content. Cover art at 800×600 (4:3) fits the cards best. The **Test** tab checks the USB devices, FPGA and update status and has a button tester. The **System** tab shows Pi status, checks for updates, re-detects the FPGA, and reboots or shuts down the Pi.
 
 ### Routing controller keys (GPIO17 → Due D8)
 

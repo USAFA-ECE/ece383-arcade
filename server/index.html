@@ -5,144 +5,152 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ECE 383 Arcade</title>
 <style>
+  /* Retro arcade theme. Built for a Raspberry Pi 3B+ drawing 1920x1080:
+     no blur, gradients on content, rounded clipping or translucency, so each
+     focus change only repaints one flat box. Pictures are pre-scaled in JS. */
+  @font-face { font-family: "Press Start 2P"; src: url("fonts/PressStart2P-Regular.ttf") format("truetype"); font-display: block; }
+  @font-face { font-family: "VT323"; src: url("fonts/VT323-Regular.ttf") format("truetype"); font-display: block; }
   :root {
-    --bg: #07080f; --panel: #0f1220; --panel2: #151a2e; --line: #252c4a;
-    --text: #e8ecff; --dim: #8089b3;
-    --cyan: #27e1ff; --pink: #ff3ea5; --amber: #ffc93c; --green: #38f58b; --red: #ff5470;
+    /* close to the NES palette */
+    --bg: #000; --panel: #0c0c0c; --line: #5c5c5c; --text: #fcfcfc; --dim: #a4a4a4; --dark: #3c3c3c;
+    --sel: #fcd800; --cyan: #3cbcfc; --red: #f83800; --green: #58d854; --amber: #fca044;
+    --pix: "Press Start 2P", ui-monospace, monospace;
+    --term: "VT323", ui-monospace, monospace;
   }
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
-  html { font-size: clamp(14px, 1.7vmin, 30px); }
+  /* Whole pixels keep the pixel font crisp: 16px at 1080p, 24px on 1440p+. */
+  html { font-size: 12px; }
+  @media (min-height: 900px) { html { font-size: 16px; } }
+  @media (min-height: 1400px) { html { font-size: 24px; } }
   body {
     margin: 0; height: 100vh; overflow: hidden; color: var(--text);
-    font-family: "Segoe UI", "Helvetica Neue", Roboto, system-ui, sans-serif;
-    background: var(--bg);
+    font-family: var(--term); font-size: 1.5rem; line-height: 1.1;
+    /* faint scanlines, painted once as the page background */
+    background: var(--bg) repeating-linear-gradient(to bottom, transparent 0 3px, rgba(255,255,255,.035) 3px 4px);
     display: grid; grid-template-rows: auto 1fr auto;
   }
   body.idle { cursor: none; }
+  @keyframes blink { 50% { visibility: hidden; } }
 
-  header {
-    display: flex; align-items: center; gap: 2rem; padding: 1.1rem 2.2rem;
-    border-bottom: 1px solid var(--line); background: var(--bg); z-index: 2;
-  }
-  .logo { font-weight: 900; letter-spacing: .18em; font-size: 1.5rem; white-space: nowrap;
-          color: var(--cyan); }
-  .logo small { display: block; font-size: .6rem; letter-spacing: .5em; color: var(--dim);  }
-  nav { display: flex; gap: .6rem; }
-  .tab { padding: .6rem 1.4rem; border-radius: 999px; border: 1px solid transparent; color: var(--dim); font-weight: 700; letter-spacing: .08em; text-transform: uppercase; font-size: .85rem; cursor: pointer; }
-  .tab.active { color: var(--text); background: var(--panel2); border-color: var(--line); }
+  /* ---- header ---- */
+  header { display: flex; align-items: center; gap: 2.5rem; padding: 1.25rem 2rem; border-bottom: 4px solid var(--line); }
+  .logo { font-family: var(--pix); white-space: nowrap; line-height: 1; }
+  .logo small { display: block; font-size: .75rem; color: var(--sel); margin-bottom: .5rem; letter-spacing: .25em; }
+  .logo b { font-weight: normal; font-size: 2rem; color: var(--text); }
+  nav { display: flex; gap: 1rem; }
+  .tab { font-family: var(--pix); font-size: 1rem; text-transform: uppercase; padding: .75rem 1rem; color: var(--dim); border: 4px solid transparent; cursor: pointer; outline: none; }
+  .tab.active { color: var(--bg); background: var(--sel); }
+  .tab:focus, .tab:hover { border-color: var(--text); color: var(--text); }
+  .tab.active:focus, .tab.active:hover { color: var(--bg); }
   .spacer { flex: 1; }
-  .pills { display: flex; gap: .6rem; flex-wrap: wrap; justify-content: flex-end; }
-  .pill { display: flex; align-items: center; gap: .55rem; padding: .4rem .9rem; border-radius: 999px; background: var(--panel); border: 1px solid var(--line); font-size: .8rem; color: var(--dim); white-space: nowrap; }
-  .pill b { color: var(--text); font-weight: 600; }
-  .dot { width: .6rem; height: .6rem; border-radius: 50%; background: var(--dim); }
-  .dot.ok { background: var(--green); }
-  .dot.warn { background: var(--amber); }
-  .dot.bad { background: var(--red); }
-  .dot.busy { background: var(--cyan); }
-  @keyframes blink { 50% { opacity: .25; } }
-  #clock { font-variant-numeric: tabular-nums; color: var(--dim); font-size: 1.1rem; font-weight: 600; min-width: 4.5rem; text-align: right; }
+  .pills { display: flex; gap: 2rem; justify-content: flex-end; }
+  .pill { display: flex; align-items: center; gap: .5rem; color: var(--dim); white-space: nowrap; font-size: 1.5rem; }
+  .pill b { color: var(--text); font-weight: normal; }
+  .dot { width: .75rem; height: .75rem; background: var(--dim); flex: none; }
+  .dot.ok { background: var(--green); } .dot.warn { background: var(--amber); } .dot.bad { background: var(--red); } .dot.busy { background: var(--cyan); }
+  #clock { font-family: var(--pix); font-size: 1rem; color: var(--text); min-width: 5rem; text-align: right; }
 
-  main { position: relative; padding: 2.2rem 2.6rem; overflow: hidden; z-index: 1; }
+  main { position: relative; padding: 2rem; overflow: hidden; }
   .view { display: none; height: 100%; }
   .view.active { display: block; }
-  @keyframes fade { from { opacity: 0; transform: translateY(.6rem); } }
-  h2 { margin: 0 0 1.4rem; font-size: 1rem; letter-spacing: .3em; text-transform: uppercase; color: var(--dim); font-weight: 700; }
+  h2 { margin: 0 0 1.5rem; font: 1.25rem var(--pix); color: var(--sel); font-weight: normal; }
+  #crumb { font: 1.5rem var(--term); color: var(--dim); margin-left: 1.5rem; }
+  #crumb kbd { margin-right: .25rem; }
 
-  /* ---- game cards ---- */
-  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(27rem, 1fr)); gap: 1.8rem; padding: .6rem; }
-  .card { position: relative; border-radius: 1.1rem; background: var(--panel); border: 2px solid var(--line); overflow: hidden; cursor: pointer; outline: none; }
-  .card .art { position: relative; aspect-ratio: 16/10; background: linear-gradient(135deg, #1b2144, #2a1640); overflow: hidden; display: grid; place-items: center; }
-  .card .art .bgimg { display: none; }
-  .card .art img { position: relative; max-width: 100%; max-height: 100%; object-fit: contain; image-rendering: auto; }
-  .card .art .ph { position: relative; font-size: 4rem; font-weight: 900; color: rgba(255,255,255,.25); }
-  .card .meta { padding: 1rem 1.2rem 1.1rem; display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
-  .card .title { font-size: 1.25rem; font-weight: 800; letter-spacing: .02em; }
-  .card .desc { color: var(--dim); font-size: .85rem; margin-top: .2rem; }
-  .card .play { flex: none; width: 2.6rem; height: 2.6rem; border-radius: 50%; display: grid; place-items: center; background: var(--panel2); color: var(--cyan); font-size: 1rem; border: 1px solid var(--line); }
-  .card.missing { opacity: .45; }
-  .card:focus .title { color: var(--cyan); }
-  .card:focus, .card:hover { outline: .25rem solid var(--cyan); outline-offset: .1rem; border-color: var(--cyan); z-index: 3; }
-  .card:focus .play { background: var(--cyan); color: #00131a; }
-  /* class-year folders */
-  .card.folder .art { background: linear-gradient(135deg, #1d2a4a, #2c1a46); }
-  .card.folder .mosaic { position: absolute; inset: 0; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: .3rem; padding: .3rem; }
+  /* ---- cards (games and class-year folders) ---- */
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(20rem, 1fr)); gap: 1.5rem; padding: 4px; }
+  .card { position: relative; background: var(--panel); border: 4px solid var(--line); cursor: pointer; outline: none; contain: layout paint; }
+  .card .art { position: relative; aspect-ratio: 4 / 3; background: #000; border-bottom: 4px solid var(--line); overflow: hidden; }
+  .card .art img { display: block; width: 100%; height: 100%; }
+  .card .art .ph { position: absolute; inset: 0; display: grid; place-items: center; font: 4rem var(--pix); color: var(--dark); }
+  .card .meta { padding: 1rem 1rem 1.125rem; }
+  .card .title { font: 1rem/1.4 var(--pix); color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .card .desc { color: var(--dim); margin-top: .5rem; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; min-height: 2.2em; }
+  .card.missing .title, .card.missing .desc { color: var(--dark); }
+  .card:focus, .card:hover { border-color: var(--sel); }
+  .card:focus .art { border-bottom-color: var(--sel); }
+  .card:focus .title { color: var(--sel); }
+  .card:focus .title::before { content: "▶ "; animation: blink 1s steps(1) infinite; }
+  .card.folder .mosaic { position: absolute; inset: 0; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 4px; background: var(--line); }
   .card.folder .mosaic.n1 { grid-template-columns: 1fr; grid-template-rows: 1fr; }
   .card.folder .mosaic.n2 { grid-template-rows: 1fr; }
-  .card.folder .mosaic div { background: #0d1024 center / cover no-repeat; border-radius: .5rem; }
-  .card.folder .yr { position: relative; font-size: 3.4rem; font-weight: 900; color: #fff; text-shadow: 0 .2rem 1.2rem rgba(0,0,0,.85), 0 0 .3rem rgba(0,0,0,.9); letter-spacing: .04em; }
-  .card.folder .play { font-size: 1.2rem; }
-  #crumb { color: var(--dim); font-size: .9rem; font-weight: 600; margin-left: 1rem; }
-  .empty { color: var(--dim); padding: 3rem; text-align: center; border: 1px dashed var(--line); border-radius: 1rem; }
+  .card.folder .mosaic > div { position: relative; background: #000; overflow: hidden; }
+  .card.folder .yr { position: absolute; left: 0; bottom: 0; padding: .75rem 1rem .625rem; background: #000; border: 4px solid var(--line); border-width: 4px 4px 0 0; font: 2rem var(--pix); color: var(--sel); }
+  .card.folder:focus .yr { border-color: var(--sel); }
+  .empty { color: var(--dim); padding: 3rem; text-align: center; border: 4px dashed var(--line); }
 
   /* ---- panels / buttons ---- */
   .cols { display: grid; grid-template-columns: 1.1fr 1fr; gap: 2rem; align-items: start; }
-  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 1.1rem; padding: 1.6rem 1.8rem; }
-  dl { display: grid; grid-template-columns: max-content 1fr; gap: .7rem 1.6rem; margin: 0; }
-  dt { color: var(--dim); } dd { margin: 0; font-weight: 600; word-break: break-word; }
+  .panel { background: var(--panel); border: 4px solid var(--line); padding: 1.5rem; }
+  dl { display: grid; grid-template-columns: max-content 1fr; gap: .5rem 2rem; margin: 0; }
+  dt { color: var(--dim); text-transform: uppercase; } dd { margin: 0; word-break: break-word; }
   .btns { display: grid; gap: 1rem; }
-  .btn { display: flex; align-items: center; gap: 1rem; padding: 1rem 1.4rem; border-radius: .9rem; background: var(--panel2); border: 2px solid var(--line); font-weight: 700; font-size: 1.05rem; cursor: pointer; outline: none; }
-  .btn small { display: block; font-weight: 400; color: var(--dim); font-size: .8rem; margin-top: .15rem; }
-  .btn .ico { font-size: 1.5rem; width: 2rem; text-align: center; }
-  .btn:focus, .btn:hover { border-color: var(--cyan); background: #1c2748; }
-  .btn.danger:focus, .btn.danger:hover { border-color: var(--red); }
-  .btn.primary { background: linear-gradient(90deg, #12475a, #4a1740); }
-  .tab:focus, .tab:hover { color: var(--text); border-color: var(--cyan); outline: none; }
+  .btn { display: block; padding: 1rem 1.25rem; background: var(--panel); border: 4px solid var(--line); font: 1rem/1.4 var(--pix); cursor: pointer; outline: none; }
+  .btn small { display: block; font: 1.5rem/1.1 var(--term); color: var(--dim); margin-top: .375rem; }
+  .btn .ico { display: none; }
+  .btn:focus, .btn:hover { background: var(--sel); border-color: var(--sel); color: var(--bg); }
+  .btn:focus small, .btn:hover small { color: var(--bg); }
+  .btn.danger { color: var(--red); }
+  .btn.danger:focus, .btn.danger:hover { background: var(--red); border-color: var(--red); color: var(--text); }
+  .btn.danger:focus small, .btn.danger:hover small { color: var(--text); }
+  .btn.primary { border-color: var(--text); }
+  .btn:focus::before { content: "▶ "; }
 
-  /* ---- controller test ---- */
+  /* ---- controller test (NES-style pad) ---- */
   .padwrap { display: grid; place-items: center; gap: 2rem; }
-  .nes { position: relative; width: 44rem; max-width: 90%; aspect-ratio: 2.6/1; background: #2b2d3d; border-radius: 1.4rem; border: .35rem solid #3c3f57; }
-  .nes .k { position: absolute; display: grid; place-items: center; font-weight: 800; color: #8b90b8; background: #14162a; border: 2px solid #3c3f57; user-select: none; }
-  .nes .k.on { background: var(--cyan); color: #00131a; border-color: #fff; }
-  .nes .dp { width: 11%; height: 28.8%; border-radius: .5rem; font-size: 1.3rem; }
-  .nes .ab { width: 12%; height: 31%; border-radius: 50%; font-size: 1.4rem; }
-  .nes .ab.on { background: var(--pink); color: #fff; }
-  .nes .sm { width: 12%; height: 9%; border-radius: 999px; font-size: .7rem; letter-spacing: .1em; }
+  .nes { position: relative; width: 44rem; max-width: 90%; aspect-ratio: 2.6 / 1; background: #bcbcbc; border: 6px solid #7c7c7c; }
+  .nes::after { content: ""; position: absolute; left: 34%; right: 34%; top: 16%; bottom: 16%; background: #3c3c3c; }
+  .nes .k { position: absolute; z-index: 1; display: grid; place-items: center; font-family: var(--pix); color: #bcbcbc; background: #000; border: 4px solid #000; user-select: none; }
+  .nes .k.on { background: var(--sel); color: var(--bg); border-color: var(--text); }
+  .nes .k.target { border-color: var(--sel); animation: blink .5s steps(1) infinite; }
+  .nes .dp { width: 11%; height: 28.8%; font-size: 1rem; }
+  .nes .ab { width: 12%; height: 31%; border-radius: 50%; font-size: 1.25rem; background: var(--red); border-color: #a81000; color: var(--text); }
+  .nes .ab.on { background: var(--sel); color: var(--bg); }
+  .nes .sm { width: 12%; height: 9%; font-size: .5rem; background: #3c3c3c; border-color: #3c3c3c; z-index: 2; }
   #u { left: 13.5%; top: 6%; } #l { left: 2.5%; top: 35.5%; } #r { left: 24.5%; top: 35.5%; } #d { left: 13.5%; top: 65%; }
   #sel { left: 38%; top: 66%; } #sta { left: 53%; top: 66%; } #bb { left: 68%; top: 38%; } #aa { left: 83%; top: 38%; }
   .tcols { grid-template-columns: 1fr 1.1fr; }
   .btns.row { grid-template-columns: repeat(3, 1fr); }
-  .btns.row .btn { flex-direction: column; text-align: center; gap: .3rem; }
-    #checks { list-style: none; margin: 0; padding: 0; display: grid; gap: .7rem; }
-  #checks li { display: grid; grid-template-columns: 1.6rem 1fr; gap: .8rem; align-items: baseline; }
-  #checks .st { font-weight: 900; text-align: center; color: var(--dim); }
+  .btns.row .btn { text-align: center; }
+  #checks { list-style: none; margin: 0; padding: 0; display: grid; gap: .625rem; }
+  #checks li { display: grid; grid-template-columns: 4.5rem 1fr; gap: 1rem; align-items: baseline; }
+  #checks .st { font: .75rem var(--pix); color: var(--dim); }
+  #checks small { display: block; color: var(--dim); }
   #checks .ok .st { color: var(--green); } #checks .warn .st { color: var(--amber); } #checks .bad .st { color: var(--red); } #checks .run .st { color: var(--cyan); }
-  #checks small { display: block; color: var(--dim); font-size: .8rem; }
-  .nes .k.target { border-color: var(--amber); color: var(--amber); background: #3a2e0c; }
-  #prompt { font-size: 1.5rem; font-weight: 700; min-height: 4.2rem; text-align: center; }
-  #prompt small { display: block; font-size: .9rem; font-weight: 400; color: var(--dim); margin-top: .3rem; }
-  #lastkey { font-size: 1.2rem; color: var(--dim); min-height: 1.6rem; }
-  #lastkey b { color: var(--text); font-family: ui-monospace, Menlo, monospace; background: var(--panel2); padding: .2rem .7rem; border-radius: .4rem; border: 1px solid var(--line); }
-  .hint { color: var(--dim); max-width: 46rem; text-align: center; line-height: 1.5; }
+  #prompt { font: 1.25rem/1.6 var(--pix); min-height: 5rem; text-align: center; }
+  #prompt small { display: block; font: 1.5rem var(--term); color: var(--dim); margin-top: .5rem; }
+  .hint { color: var(--dim); max-width: 46rem; text-align: center; }
 
   /* ---- footer ---- */
-  footer { display: flex; gap: 2rem; align-items: center; padding: .9rem 2.2rem; border-top: 1px solid var(--line); background: var(--bg); color: var(--dim); font-size: .85rem; z-index: 2; }
-  kbd { display: inline-block; min-width: 1.7rem; text-align: center; padding: .15rem .5rem; border-radius: .4rem; background: var(--panel2); border: 1px solid var(--line); border-bottom-width: 3px; color: var(--text); font-family: ui-monospace, Menlo, monospace; font-size: .8rem; margin-right: .35rem; }
+  footer { display: flex; gap: 2.5rem; align-items: center; padding: .875rem 2rem; border-top: 4px solid var(--line); color: var(--dim); }
+  kbd { display: inline-block; min-width: 1.75rem; text-align: center; padding: .25rem .375rem; background: var(--text); color: var(--bg); font: .75rem var(--pix); margin-right: .375rem; vertical-align: .125rem; }
+  #ver { font-size: 1.25rem; }
 
   /* ---- overlay ---- */
-  #overlay { position: fixed; inset: 0; display: none; place-items: center; background: rgba(4,5,12,.96); z-index: 50; }
+  #overlay { position: fixed; inset: 0; display: none; place-items: center; background: var(--bg); z-index: 50; }
   #overlay.show { display: grid; }
-  .dialog { width: min(56rem, 88vw); background: var(--panel); border: 2px solid var(--line); border-radius: 1.4rem; padding: 2.4rem 2.8rem; text-align: center; }
-  .dialog h1 { margin: .6rem 0 .5rem; font-size: 2rem; }
-  .dialog p { color: var(--dim); line-height: 1.55; margin: .4rem 0; font-size: 1.05rem; }
-  .dialog .big { font-size: 4.5rem; line-height: 1; }
-  .dialog pre { text-align: left; max-height: 14rem; overflow: auto; background: #080a14; border: 1px solid var(--line); border-radius: .7rem; padding: 1rem; font-size: .8rem; color: #b6c0ee; white-space: pre-wrap; }
-  .dialog .actions { display: flex; gap: 1rem; justify-content: center; margin-top: 1.8rem; flex-wrap: wrap; }
-  .dialog .actions .btn { min-width: 14rem; justify-content: center; }
-    .spin { animation: rot 1s steps(12) infinite; width: 5rem; height: 5rem; margin: 0 auto; border-radius: 50%; border: .45rem solid var(--line); border-top-color: var(--cyan); border-right-color: var(--pink); }
-  @keyframes rot { to { transform: rotate(360deg); } }
-  .bar { height: .5rem; border-radius: 99px; background: var(--panel2); overflow: hidden; margin: 1.6rem auto 0; width: 70%; }
-  .bar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--cyan), var(--pink)); }
+  .dialog { width: min(56rem, 88vw); background: var(--bg); border: 4px solid var(--text); box-shadow: 8px 8px 0 var(--dark); padding: 2.5rem; text-align: center; }
+  .dialog h1 { margin: 1.25rem 0 1rem; font: 1.25rem/1.6 var(--pix); font-weight: normal; }
+  .dialog p { color: var(--dim); margin: .5rem 0; }
+  .dialog p b { color: var(--text); font-weight: normal; }
+  .dialog .big { font: 2rem var(--pix); }
+  .dialog pre { text-align: left; max-height: 14rem; overflow: auto; background: var(--panel); border: 4px solid var(--line); padding: 1rem; font: 1.25rem var(--term); color: var(--dim); white-space: pre-wrap; }
+  .dialog .actions { display: flex; gap: 1rem; justify-content: center; margin-top: 2rem; flex-wrap: wrap; }
+  .dialog .actions .btn { min-width: 16rem; text-align: center; }
+  .spin::before { content: "PLEASE WAIT"; font: 1rem var(--pix); color: var(--sel); animation: blink 1s steps(1) infinite; }
+  .bar { height: 2rem; border: 4px solid var(--text); margin: 2rem auto 0; width: 70%; padding: 4px; }
+  .bar i { display: block; height: 100%; width: 0; background: repeating-linear-gradient(to right, var(--sel) 0 1rem, transparent 1rem 1.25rem); }
   .ok-c { color: var(--green); } .bad-c { color: var(--red); }
 
-  #toast { position: fixed; left: 50%; bottom: 4.5rem; transform: translate(-50%, 0); opacity: 0; pointer-events: none; background: var(--panel2); border: 1px solid var(--cyan); padding: .8rem 1.6rem; border-radius: 999px; z-index: 60; }
-  #toast.show { opacity: 1; }
+  #toast { position: fixed; left: 50%; bottom: 5rem; transform: translateX(-50%); visibility: hidden; background: var(--bg); border: 4px solid var(--sel); padding: .75rem 1.5rem; z-index: 60; }
+  #toast.show { visibility: visible; }
 </style>
 </head>
 <body>
 
 <header>
-  <div class="logo">ARCADE<small>ECE 383</small></div>
+  <div class="logo"><small>ECE 383</small><b>ARCADE</b></div>
   <nav id="tabs">
     <div class="tab active" data-view="games" tabindex="0">Games</div>
     <div class="tab" data-view="controls" tabindex="0">Test</div>
@@ -164,14 +172,14 @@
   </section>
 
   <section class="view" id="v-controls">
-    <h2>Cabinet self-test</h2>
+    <h2>SELF TEST</h2>
     <div class="cols tcols">
       <div>
         <div class="panel"><ul id="checks"></ul></div>
         <div class="btns row" style="margin-top:1.2rem">
-          <div class="btn primary" tabindex="0" id="bButtons"><span class="ico">▶</span><div>Test buttons<small>Both players, one button at a time</small></div></div>
-          <div class="btn" tabindex="0" id="bChecks"><span class="ico">↻</span><div>Re-run checks<small>USB, FPGA, update</small></div></div>
-          <div class="btn" tabindex="0" id="bProg"><span class="ico">⚡</span><div>Test FPGA programming<small>Loads the first game</small></div></div>
+          <div class="btn primary" tabindex="0" id="bButtons"><div>Test buttons<small>Both players, one button at a time</small></div></div>
+          <div class="btn" tabindex="0" id="bChecks"><div>Re-run checks<small>USB, FPGA, update</small></div></div>
+          <div class="btn" tabindex="0" id="bProg"><div>Test FPGA programming<small>Loads the first game</small></div></div>
         </div>
       </div>
       <div class="padwrap">
@@ -187,15 +195,15 @@
   </section>
 
   <section class="view" id="v-system">
-    <h2>System</h2>
+    <h2>SYSTEM</h2>
     <div class="cols">
       <div class="panel"><dl id="info"></dl></div>
       <div class="btns">
-        <div class="btn primary" tabindex="0" id="bUpdate"><span class="ico">⟳</span><div>Check for updates<small>Pull the latest games and menu from GitHub</small></div></div>
-        <div class="btn" tabindex="0" id="bDetect"><span class="ico">⌁</span><div>Re-detect FPGA<small>Query the Nexys Video over USB-JTAG</small></div></div>
-        <div class="btn" tabindex="0" id="bReload"><span class="ico">↻</span><div>Reload menu<small>Restart this page</small></div></div>
-        <div class="btn danger" tabindex="0" id="bReboot"><span class="ico">↺</span><div>Reboot Pi<small>The FPGA keeps running its game</small></div></div>
-        <div class="btn danger" tabindex="0" id="bOff"><span class="ico">■</span><div>Shut down Pi<small>Safe to remove power afterwards</small></div></div>
+        <div class="btn primary" tabindex="0" id="bUpdate"><div>Check for updates<small>Pull the latest games and menu from GitHub</small></div></div>
+        <div class="btn" tabindex="0" id="bDetect"><div>Re-detect FPGA<small>Query the Nexys Video over USB-JTAG</small></div></div>
+        <div class="btn" tabindex="0" id="bReload"><div>Reload menu<small>Restart this page</small></div></div>
+        <div class="btn danger" tabindex="0" id="bReboot"><div>Reboot Pi<small>The FPGA keeps running its game</small></div></div>
+        <div class="btn danger" tabindex="0" id="bOff"><div>Shut down Pi<small>Safe to remove power afterwards</small></div></div>
       </div>
     </div>
   </section>
@@ -203,9 +211,9 @@
 
 <footer>
   <span><kbd>▲</kbd><kbd>▼</kbd><kbd>◀</kbd><kbd>▶</kbd> Move</span>
-  <span><kbd>A</kbd><kbd>Start</kbd> Select</span>
+  <span><kbd>A</kbd><kbd>START</kbd> Select</span>
   <span><kbd>B</kbd> Back</span>
-  <span><kbd>Select</kbd> Next tab</span>
+  <span><kbd>SELECT</kbd> Next tab</span>
   <span class="spacer"></span>
   <span id="ver"></span>
 </footer>
@@ -248,7 +256,7 @@ const currentView = () => $('.tab.active').dataset.view;
 // the bitstream name), oldest class first. Games without a year go in "Other".
 let allGames = [], openYear = null;   // openYear: null = folder list, else a folder key
 const yearKey = g => g.year ? String(g.year) : 'other';
-const yearName = k => k === 'other' ? 'Other' : 'Class of ' + k;
+const yearName = k => k === 'other' ? 'OTHER GAMES' : 'CLASS OF ' + k;
 function folders() {
   const map = new Map();
   for (const g of allGames) { const k = yearKey(g); if (!map.has(k)) map.set(k, []); map.get(k).push(g); }
@@ -256,45 +264,74 @@ function folders() {
     .sort(([a], [b]) => a === 'other' ? 1 : b === 'other' ? -1 : Number(a) - Number(b))
     .map(([key, list]) => ({ key, games: list.sort((x, y) => x.title.localeCompare(y.title)) }));
 }
+// Pictures are scaled once, to the exact pixel size of their box, and cached as
+// blob URLs. Redraws (focus moves, folder changes) then copy pixels instead of
+// rescaling 800x600 images, which is slow on the Pi 3 at 1080p.
+const thumbs = new Map();
+function thumb(src, w, h, fit) {
+  const key = `${src}|${w}x${h}|${fit}`;
+  if (!thumbs.has(key)) thumbs.set(key, (async () => {
+    const img = new Image(); img.src = src; await img.decode();
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    const ctx = c.getContext('2d'); ctx.imageSmoothingQuality = 'high';
+    const k = (fit === 'cover' ? Math.max : Math.min)(w / img.naturalWidth, h / img.naturalHeight);
+    const dw = Math.round(img.naturalWidth * k), dh = Math.round(img.naturalHeight * k);
+    ctx.drawImage(img, Math.round((w - dw) / 2), Math.round((h - dh) / 2), dw, dh);
+    const blob = await new Promise(r => c.toBlob(r));
+    return URL.createObjectURL(blob);
+  })().catch(() => src));
+  return thumbs.get(key);
+}
+function fillThumbs(root) {
+  const dpr = window.devicePixelRatio || 1;
+  for (const img of $$('img[data-src]', root)) {
+    const box = img.parentElement.getBoundingClientRect();
+    const w = Math.max(1, Math.round(box.width * dpr)), h = Math.max(1, Math.round(box.height * dpr));
+    thumb(img.dataset.src, w, h, img.dataset.fit || 'contain').then(u => { if (img.isConnected) img.src = u; });
+  }
+}
+
 async function loadGames() {
   allGames = (await api('games')).games || [];
   renderGames();
 }
 function renderGames(focusKey) {
   const grid = $('#grid');
-  if (!allGames.length) { $('#gamesTitle').textContent = 'Choose your game'; grid.innerHTML = '<div class="empty">No games found. Add rows to server/bitstreams.csv.</div>'; return; }
+  if (!allGames.length) { $('#gamesTitle').textContent = 'SELECT GAME'; grid.innerHTML = '<div class="empty">No games found. Add rows to server/bitstreams.csv.</div>'; return; }
   const fs = folders();
   const open = openYear !== null && fs.find(f => f.key === openYear);
   if (!open) {
     openYear = null;
-    $('#gamesTitle').textContent = 'Choose a class year';
+    $('#gamesTitle').textContent = 'SELECT CLASS YEAR';
     grid.innerHTML = fs.map(f => {
       const pics = f.games.filter(g => g.image).slice(0, 4);
       const n = f.games.length;
       return `
       <div class="card folder" tabindex="0" data-key="${esc(f.key)}">
         <div class="art">
-          ${pics.length ? `<div class="mosaic n${pics.length}">${pics.map(g => `<div style="background-image:url('${esc(g.image)}')"></div>`).join('')}</div>` : ''}
-          <div class="yr">${esc(f.key === 'other' ? 'Other' : "'" + f.key.slice(2))}</div>
+          ${pics.length ? `<div class="mosaic n${pics.length}">${pics.map(g => `<div><img data-src="${esc(g.image)}" data-fit="cover" alt=""></div>`).join('')}</div>` : ''}
+          <div class="yr">${esc(f.key === 'other' ? '??' : "'" + f.key.slice(2))}</div>
         </div>
-        <div class="meta"><div><div class="title">${esc(yearName(f.key))}</div><div class="desc">${n} game${n === 1 ? '' : 's'} · Press A to open</div></div><div class="play">▸</div></div>
+        <div class="meta"><div class="title">${esc(yearName(f.key))}</div><div class="desc">${n} GAME${n === 1 ? '' : 'S'} - PRESS A</div></div>
       </div>`;
     }).join('');
     $$('.card', grid).forEach(c => c.addEventListener('click', () => { openYear = c.dataset.key; renderGames(); }));
+    fillThumbs(grid);
     const target = (focusKey && $$('.card', grid).find(c => c.dataset.key === focusKey)) || $('.card', grid);
     if (target && !overlayOpen) target.focus();
     return;
   }
   const games = open.games;
-  $('#gamesTitle').innerHTML = `${esc(yearName(open.key))}<span id="crumb">B: back to class years</span>`;
+  $('#gamesTitle').innerHTML = `${esc(yearName(open.key))}<span id="crumb"><kbd>B</kbd> Back</span>`;
   grid.innerHTML = games.map((g, i) => `
     <div class="card ${g.exists ? '' : 'missing'}" tabindex="0" data-i="${i}">
       <div class="art">
-        ${g.image ? `<div class="bgimg" style="background-image:url('${esc(g.image)}')"></div><img src="${esc(g.image)}" alt="">` : `<div class="ph">${esc(g.title[0])}</div>`}
+        ${g.image ? `<img data-src="${esc(g.image)}" data-fit="contain" alt="">` : `<div class="ph">${esc(g.title[0])}</div>`}
       </div>
-      <div class="meta"><div><div class="title">${esc(g.title)}</div><div class="desc">${esc(g.exists ? (g.desc || 'Press A to play') : 'Bitstream file missing')}</div></div><div class="play">▶</div></div>
+      <div class="meta"><div class="title">${esc(g.title)}</div><div class="desc">${esc(g.exists ? (g.desc || 'PRESS A TO PLAY') : 'BITSTREAM FILE MISSING')}</div></div>
     </div>`).join('');
   $$('.card', grid).forEach(c => c.addEventListener('click', () => launch(games[c.dataset.i])));
+  fillThumbs(grid);
   const first = $('.card', grid); if (first && !overlayOpen) first.focus();
 }
 function closeFolder() {
@@ -331,13 +368,13 @@ async function launch(g) {
   try { r = await api('load', { name: g.file }, true); } catch (e) { r = { ok: false, log: String(e) }; }
   clearInterval(tick); launching = false;
   if (r.ok) {
-    openOverlay(`<div class="big ok-c">✓</div><h1>${esc(g.title)} is ready</h1>
+    openOverlay(`<div class="big ok-c">READY!</div><h1>${esc(g.title)}</h1>
       <p>Press the <b>silver HDMI button</b> on the cabinet to switch the display to the FPGA.<br>Both controllers now play the game.</p>
       <p style="font-size:.85rem">Programmed in ${r.seconds}s</p>`,
       [{ label: 'Back to menu', fn: closeOverlay, cls: 'first' }, { label: 'Reload game', fn: () => { closeOverlay(); launch(g); } }], closeOverlay);
     refreshStatus(false);
   } else {
-    openOverlay(`<div class="big bad-c">✕</div><h1>Couldn’t load ${esc(g.title)}</h1>
+    openOverlay(`<div class="big bad-c">LOAD ERROR</div><h1>${esc(g.title)}</h1>
       <p>${esc(r.error || 'The programmer reported an error. Check that the Nexys Video is powered and its PROG/USB-JTAG cable is connected.')}</p>
       ${r.log ? `<pre>${esc(r.log)}</pre>` : ''}`,
       [{ label: 'Try again', fn: () => { closeOverlay(); launch(g); }, cls: 'first' }, { label: 'Back', fn: closeOverlay }], closeOverlay);
@@ -380,15 +417,15 @@ $('#bUpdate').addEventListener('click', async () => {
   openOverlay('<div class="spin"></div><h1>Checking for updates</h1><p>Contacting GitHub…</p>', [], null);
   let r; try { r = await api('update', {}, true); } catch (e) { r = { ok: false, log: String(e) }; }
   const res = r.update && r.update.result;
-  if (res === 'CHANGED') { openOverlay('<div class="big ok-c">✓</div><h1>Updated</h1><p>Reloading with the new version…</p>'); setTimeout(() => location.reload(), 1500); return; }
+  if (res === 'CHANGED') { openOverlay('<div class="big ok-c">UPDATED</div><h1>Restarting menu</h1><p>Reloading with the new version…</p>'); setTimeout(() => location.reload(), 1500); return; }
   const msg = { UNCHANGED: 'You already have the latest version.', OFFLINE: 'Couldn’t reach GitHub. The Pi may be offline.', ERROR: 'The update failed.' }[res] || 'Done.';
-  openOverlay(`<div class="big ${res === 'UNCHANGED' ? 'ok-c' : 'bad-c'}">${res === 'UNCHANGED' ? '✓' : '!'}</div><h1>${esc(msg)}</h1>${res === 'UNCHANGED' ? '' : `<pre>${esc(r.log || '')}</pre>`}`,
+  openOverlay(`<div class="big ${res === 'UNCHANGED' ? 'ok-c' : 'bad-c'}">${res === 'UNCHANGED' ? 'OK' : 'ERROR'}</div><h1>${esc(msg)}</h1>${res === 'UNCHANGED' ? '' : `<pre>${esc(r.log || '')}</pre>`}`,
     [{ label: 'OK', fn: closeOverlay, cls: 'first' }], closeOverlay);
   refreshStatus(false);
 });
 function confirmPower(what, act, icon) {
   lastFocus = document.activeElement;
-  openOverlay(`<div class="big">${icon}</div><h1>${what} the Pi?</h1><p>${act === 'reboot' ? 'The menu will come back in about a minute.' : 'Wait for the screen to go dark before unplugging.'}</p>`,
+  openOverlay(`<div class="big bad-c">${what.toUpperCase()}?</div><h1>${what} the Pi?</h1><p>${act === 'reboot' ? 'The menu will come back in about a minute.' : 'Wait for the screen to go dark before unplugging.'}</p>`,
     [{ label: 'Cancel', fn: closeOverlay, cls: 'first' },
      { label: what, cls: 'danger', fn: async () => { await api('power', { do: act }, true); openOverlay(`<div class="spin"></div><h1>${what}…</h1>`); } }], closeOverlay);
 }
@@ -462,7 +499,7 @@ const CHECKS = [
 const chk = Object.fromEntries(CHECKS.map(([id, label]) => [id, { label, st: 'pend', msg: 'not run yet' }]));
 function setChk(id, st, msg) { chk[id].st = st; chk[id].msg = msg; renderChecks(); }
 function renderChecks() {
-  const sym = { pend: '·', run: '…', ok: '✓', warn: '!', bad: '✕' };
+  const sym = { pend: '[--]', run: '[..]', ok: '[OK]', warn: '[!!]', bad: '[XX]' };
   $('#checks').innerHTML = CHECKS.map(([id]) => { const c = chk[id]; return `<li class="${c.st}"><span class="st">${sym[c.st]}</span><div>${esc(c.label)}<small>${esc(c.msg)}</small></div></li>`; }).join('');
 }
 let checking = false;
@@ -537,7 +574,7 @@ function stopButtonTest(why) {
   clearTimeout(bt.timer); bt.active = false;
   $$('.nes .k').forEach(k => k.classList.remove('target'));
   if (why === 'cancelled') { if (chk.p1.st === 'run') setChk('p1', 'pend', 'cancelled'); if (chk.p2.st === 'run') setChk('p2', 'pend', 'cancelled'); $('#prompt').textContent = 'Button test cancelled.'; }
-  else { const bad = chk.p1.st !== 'ok' || chk.p2.st !== 'ok'; $('#prompt').innerHTML = bad ? '<span class="bad-c">Some buttons need attention</span>' : '<span class="ok-c">All buttons work ✓</span>'; }
+  else { const bad = chk.p1.st !== 'ok' || chk.p2.st !== 'ok'; $('#prompt').innerHTML = bad ? '<span class="bad-c">Some buttons need attention</span>' : '<span class="ok-c">ALL BUTTONS OK!</span>'; }
 }
 renderChecks();
 

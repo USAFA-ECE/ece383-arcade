@@ -36,7 +36,7 @@ prev=""
 state=""          # blocked | waiting | allowed
 since=0
 while true; do
-  status="$(cat "$CONNECTOR/status" 2>/dev/null || echo unknown)"
+  status=unknown; read -r status < "$CONNECTOR/status" 2>/dev/null  # builtin: no process per poll
   if [ "$status" != "$prev" ]; then
     if [ "$status" = connected ]; then
       block; state=waiting; since=$(now_ms)
