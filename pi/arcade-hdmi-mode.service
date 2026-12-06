@@ -1,8 +1,10 @@
 [Unit]
-Description=Drive GPIO17 (to Due D8) from the Pi's HDMI connection state
+Description=Drive GPIO17 (to Due D8) from the Pi's HDMI connection state; set the screen mode
 
 [Service]
 User=arcade
+# X display of the kiosk, for xrandr. Clear ARCADE_DISPLAY_MODE to keep the screen's default resolution.
+Environment=DISPLAY=:0 XAUTHORITY=/home/arcade/.Xauthority ARCADE_DISPLAY_MODE=1280x720
 ExecStart=/home/arcade/arcade/tools/hdmi-mode.sh
 Restart=always
 RestartSec=2
