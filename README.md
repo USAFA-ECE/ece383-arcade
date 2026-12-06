@@ -46,7 +46,7 @@ The kiosk menu (`server/index.html` with its JSON API `server/api.php`) loads bi
 
 ## Cabinet Pi setup
 
-The cabinet's Pi (Raspberry Pi 3 Model B+, FullPageOS kiosk, hostname `arcade`) runs this repository from `~/arcade` as the `arcade` user. Connect with `ssh arcade@arcade` from the same network; key-based login is set up for maintainers.
+The cabinet's Pi (Raspberry Pi 3 Model B+, FullPageOS kiosk, hostname `arcade`) runs this repository from `~/arcade` as the `arcade` user. Connect with `ssh arcade@<address>` from the same network, using the IP address shown on the menu's **System** tab. The name `arcade` usually doesn't resolve on the network, so use the IP. Key-based login is set up for maintainers. For a shortcut, add a `Host arcade` entry with that `HostName` to `~/.ssh/config`, then run `ssh arcade`.
 
 ### Install
 
@@ -62,13 +62,19 @@ It installs `git`, `php-cli` and `openFPGALoader`, installs and enables the thre
 | --- | --- |
 | `arcade-php` | Serves the kiosk menu from `server/` on `127.0.0.1:8000` (loopback only). |
 | `arcade-update` | At boot, runs `tools/arcade-update.sh`: fetches `main` from GitHub and, if it changed, hard-resets the checkout to it. Offline boots keep the current version. The menu's **System → Check for updates** runs the same script. |
-| `arcade-hdmi-mode` | Runs `tools/hdmi-mode.sh`, which routes controller keys by setting GPIO17 from the Pi's HDMI state (below). |
+| `arcade-hdmi-mode` | Runs `tools/hdmi-mode.sh`, which routes controller keys by setting GPIO17 from the Pi's HDMI state and sets the screen to 1280×720 (below). |
 
 Because `arcade-update` hard-resets the checkout, **commit changes to GitHub rather than editing files on the Pi**; tracked files edited on the Pi are overwritten at the next update. Untracked files are left alone.
 
 ### Kiosk menu
 
-The **Games** tab lists one folder per class year, oldest first. Press **A** or **Start** to open a folder and again to load a game, and **B** to go back to the class years.
+The menu has three tabs; **Select** moves between them.
+
+- **Games** lists one folder per class year, oldest first, five cards per row. Press **A** or **Start** to open a folder and again to load a game, and **B** to go back to the class years. While a game is programming, **Cancel** (or **B**) stops it; the FPGA is then left blank or partly programmed until another game is loaded, and the header's "Loaded" label is cleared.
+- **Test** checks the USB devices, FPGA and update status, and has a guided button test for both players.
+- **System** shows the Pi's address and status, checks for updates, re-detects the FPGA, and reboots or shuts down the Pi.
+
+The menu uses a retro pixel style with two bundled open-license fonts (`server/fonts/`), so it needs no internet connection. It is tuned for the Pi 3B+ at the cabinet's 1280×720 screen mode: pictures are scaled once in the browser to their on-screen size, and the style avoids blur, gradients and transparency on content. JPEG and PNG covers both work; art at 800×600 (4:3) fits the cards best. The menu reloads itself within about 15 seconds when the checkout's version changes.
 
 #### Which class-year folder a game goes in
 
@@ -88,23 +94,27 @@ The folder comes only from the **bitstream's file name**. The CSV title, descrip
 | `C2Game.bit` (one digit) | Other |
 | `Mario.bit`, `Breakout_C25.bit` (year not at the start) | Other |
 
-Use the cadet's **graduating class year**, not the year the game was built. To move a game to a different folder, rename its `.bit` file and update its `Bitstream File Name` in `server/bitstreams.csv` to match. A new class year gets its own folder automatically, with no code change. The **Test** tab checks the USB devices, FPGA and update status and has a button tester. The **System** tab shows Pi status, checks for updates, re-detects the FPGA, and reboots or shuts down the Pi.
+Use the cadet's **graduating class year**, not the year the game was built. To move a game to a different folder, rename its `.bit` file and update its `Bitstream File Name` in `server/bitstreams.csv` to match. A new class year gets its own folder automatically, with no code change.
 
 ### Routing controller keys (GPIO17 → Due D8)
 
-The cabinet's HDMI switch reports only the selected source as connected, so the Pi's own HDMI status (`/sys/class/drm/card0-HDMI-A-1/status`) shows whether the Pi is on screen. `tools/hdmi-mode.sh` checks it four times a second:
+The cabinet's HDMI switch reports only the selected source as connected, so the Pi's own HDMI status (`/sys/class/drm/card0-HDMI-A-1/status`) shows whether the Pi is on screen. `tools/hdmi-mode.sh` checks it ten times a second:
 
 | Screen | Pi HDMI status | GPIO17 / Due D8 | Pi gets keys |
 | --- | --- | --- | --- |
-| Pi | `connected`, held for 2 s | LOW | Yes |
-| Pi, first 2 s after switching | `connected` | HIGH | No |
+| Pi | `connected`, held for 0.25 s | LOW | Yes |
+| Pi, first 0.25 s after switching | `connected` | HIGH | No |
 | FPGA | `disconnected` | HIGH | No |
 
-The 2-second guard stops a button pressed just as the switch or monitor changes input from starting something on the Pi menu. A disconnect during the guard keeps keys blocked. The FPGA always receives the NES controller streams.
+The 0.25-second guard stops a button pressed just as the switch or monitor changes input from starting something on the Pi menu. A disconnect during the guard keeps keys blocked. The FPGA always receives the NES controller streams.
 
 Wiring: Pi **GPIO17 (header pin 11)** → 5 kΩ resistor → Due **D8**, with the Pi and Due sharing ground. Header pin 17 is 3.3 V power, not GPIO17. Disconnect the HDMI switch's status wire from D8. Both boards use 3.3 V logic, so no level shifter is needed.
 
-Settings (environment variables in `pi/arcade-hdmi-mode.service`): `ARCADE_PI_GUARD` (guard in whole seconds, default `2`), `ARCADE_PI_LEVEL` (`low` by default, matching `controllers/due_interface.c`; `high` inverts), `ARCADE_MODE_GPIO` (default `17`). To watch it work, run `journalctl -u arcade-hdmi-mode -f` on the Pi.
+Settings (environment variables in `pi/arcade-hdmi-mode.service`): `ARCADE_PI_GUARD_MS` (guard in milliseconds, default `250`), `ARCADE_HDMI_POLL` (seconds between checks, default `0.1`), `ARCADE_PI_LEVEL` (`low` by default, matching `controllers/due_interface.c`; `high` inverts), `ARCADE_MODE_GPIO` (default `17`), and `ARCADE_DISPLAY_MODE`.
+
+**Screen resolution.** The cabinet runs its screen at **1280×720**, which the Pi 3B+ draws much faster than 1920×1080. The same service sets this with `xrandr` each time the Pi's screen connects, retrying until the kiosk display is up, because `ARCADE_DISPLAY_MODE=1280x720` is set in its service file. Remove that variable to go back to the screen's default resolution. The `video=HDMI-A-1:1280x720@60` option on the kernel command line (`/boot/firmware/cmdline.txt`) only affects the boot console; the kiosk's X display ignores it.
+
+`arcade-update` refreshes the checkout but does not reinstall service files. After changing anything in `pi/*.service`, run `./pi/install.sh` (or copy the file to `/etc/systemd/system/`, then `sudo systemctl daemon-reload` and restart the service). To watch it work, run `journalctl -u arcade-hdmi-mode -f` on the Pi.
 
 ## Run the PHP web server manually
 
@@ -123,8 +133,10 @@ Confirm that `nexysVideo` appears in the board list. Connect a USB data cable fr
 From the repository root, start the web server:
 
 ```sh
-php -S 127.0.0.1:8000 -t server
+PHP_CLI_SERVER_WORKERS=4 php -S 127.0.0.1:8000 -t server
 ```
+
+`PHP_CLI_SERVER_WORKERS=4` lets the server answer several requests at once, as the `arcade-php` service does. With a single worker, **Cancel** waits behind the load it is trying to stop and has no effect.
 
 Leave that terminal running. Open **http://127.0.0.1:8000/** in the Pi's browser for the kiosk menu, or **http://127.0.0.1:8000/test.php** for the older link list. On `test.php`, each game link requests `fpgaloader.php?name=FILENAME.bit`, and the loader runs `openFPGALoader -b nexysVideo` for that file. With this document root, the URL is `/fpgaloader.php`, without a `/server/` prefix. Stop the server with Ctrl+C. PHP's [`-S` and `-t` options](https://www.php.net/manual/en/features.commandline.webserver.php) provide this local web server and select its document root.
 
