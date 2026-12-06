@@ -11,3 +11,4 @@ Doodle Jump,C26JohnRust_DoodleJump.bit,C26JohnRust_DoodleJump.png,Doodle Jump by
 Tetris,C26JonathanWatson_Tetris.bit,C26JonathanWatson_Tetris.png,Tetris by Jonathan Watson C/O 2026. Embedded application and cabinet NES pins verified. Timing violations remain; board testing pending.
 Pac-Man,C26AndresSamson_PacMan.bit,C26AndresSamson_PacMan.png,Pac-Man graphics demonstration by Andres Samson C/O 2026. Displays maze and sprites; no working NES control or integrated game logic. Draft final submission.
 ZoGolf,C27SorenHerzog_ZoGolf.bit,C27SorenHerzog_ZoGolf.png,ZoGolf by Soren Herzog C/O 2027. Requires a PS/2 mouse or trackball plus NES controller. Embedded application; physical testing pending.
+Boxing Game,C27JustinBonilla_BoxingGame.bit,C27JustinBonilla_BoxingGame.png,Boxing graphics demonstration by Justin Bonilla C/O 2027. Static ring and fighter sprites; no integrated NES control or game logic. Draft final submission.
