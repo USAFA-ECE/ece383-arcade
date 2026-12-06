@@ -46,7 +46,7 @@ The kiosk menu (`server/index.html` with its JSON API `server/api.php`) loads bi
 
 ## Cabinet Pi setup
 
-The cabinet's Pi (Raspberry Pi 3 Model B+, FullPageOS kiosk, hostname `arcade`) runs this repository from `~/arcade` as the `arcade` user. Connect with `ssh arcade@arcade` from the same network; key-based login is set up for maintainers.
+The cabinet's Pi (Raspberry Pi 3 Model B+, FullPageOS kiosk, hostname `arcade`) runs this repository from `~/arcade` as the `arcade` user. Connect with `ssh arcade@<address>` from the same network, using the IP address shown on the menu's **System** tab. The name `arcade` usually doesn't resolve on the network, so use the IP. Key-based login is set up for maintainers. For a shortcut, add a `Host arcade` entry with that `HostName` to `~/.ssh/config`, then run `ssh arcade`.
 
 ### Install
 
