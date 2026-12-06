@@ -62,13 +62,19 @@ It installs `git`, `php-cli` and `openFPGALoader`, installs and enables the thre
 | --- | --- |
 | `arcade-php` | Serves the kiosk menu from `server/` on `127.0.0.1:8000` (loopback only). |
 | `arcade-update` | At boot, runs `tools/arcade-update.sh`: fetches `main` from GitHub and, if it changed, hard-resets the checkout to it. Offline boots keep the current version. The menu's **System → Check for updates** runs the same script. |
-| `arcade-hdmi-mode` | Runs `tools/hdmi-mode.sh`, which routes controller keys by setting GPIO17 from the Pi's HDMI state (below). |
+| `arcade-hdmi-mode` | Runs `tools/hdmi-mode.sh`, which routes controller keys by setting GPIO17 from the Pi's HDMI state and sets the screen to 1280×720 (below). |
 
 Because `arcade-update` hard-resets the checkout, **commit changes to GitHub rather than editing files on the Pi**; tracked files edited on the Pi are overwritten at the next update. Untracked files are left alone.
 
 ### Kiosk menu
 
-The **Games** tab lists one folder per class year, oldest first. Press **A** or **Start** to open a folder and again to load a game, and **B** to go back to the class years. While a game is programming, **Cancel** (or **B**) stops it; the FPGA is then left blank or partly programmed until another game is loaded.
+The menu has three tabs; **Select** moves between them.
+
+- **Games** lists one folder per class year, oldest first, five cards per row. Press **A** or **Start** to open a folder and again to load a game, and **B** to go back to the class years. While a game is programming, **Cancel** (or **B**) stops it; the FPGA is then left blank or partly programmed until another game is loaded, and the header's "Loaded" label is cleared.
+- **Test** checks the USB devices, FPGA and update status, and has a guided button test for both players.
+- **System** shows the Pi's address and status, checks for updates, re-detects the FPGA, and reboots or shuts down the Pi.
+
+The menu uses a retro pixel style with two bundled open-license fonts (`server/fonts/`), so it needs no internet connection. It is tuned for the Pi 3B+ at the cabinet's 1280×720 screen mode: pictures are scaled once in the browser to their on-screen size, and the style avoids blur, gradients and transparency on content. JPEG and PNG covers both work; art at 800×600 (4:3) fits the cards best. The menu reloads itself within about 15 seconds when the checkout's version changes.
 
 #### Which class-year folder a game goes in
 
@@ -88,7 +94,7 @@ The folder comes only from the **bitstream's file name**. The CSV title, descrip
 | `C2Game.bit` (one digit) | Other |
 | `Mario.bit`, `Breakout_C25.bit` (year not at the start) | Other |
 
-Use the cadet's **graduating class year**, not the year the game was built. To move a game to a different folder, rename its `.bit` file and update its `Bitstream File Name` in `server/bitstreams.csv` to match. A new class year gets its own folder automatically, with no code change. The menu uses a retro pixel style with two bundled open-license fonts (`server/fonts/`), so it needs no internet connection. It is tuned for the Pi 3B+ drawing 1920×1080: pictures are scaled once in the browser to their on-screen size, and the style avoids blur, gradients and transparency on content. Cover art at 800×600 (4:3) fits the cards best. The **Test** tab checks the USB devices, FPGA and update status and has a button tester. The **System** tab shows Pi status, checks for updates, re-detects the FPGA, and reboots or shuts down the Pi.
+Use the cadet's **graduating class year**, not the year the game was built. To move a game to a different folder, rename its `.bit` file and update its `Bitstream File Name` in `server/bitstreams.csv` to match. A new class year gets its own folder automatically, with no code change.
 
 ### Routing controller keys (GPIO17 → Due D8)
 
@@ -127,8 +133,10 @@ Confirm that `nexysVideo` appears in the board list. Connect a USB data cable fr
 From the repository root, start the web server:
 
 ```sh
-php -S 127.0.0.1:8000 -t server
+PHP_CLI_SERVER_WORKERS=4 php -S 127.0.0.1:8000 -t server
 ```
+
+`PHP_CLI_SERVER_WORKERS=4` lets the server answer several requests at once, as the `arcade-php` service does. With a single worker, **Cancel** waits behind the load it is trying to stop and has no effect.
 
 Leave that terminal running. Open **http://127.0.0.1:8000/** in the Pi's browser for the kiosk menu, or **http://127.0.0.1:8000/test.php** for the older link list. On `test.php`, each game link requests `fpgaloader.php?name=FILENAME.bit`, and the loader runs `openFPGALoader -b nexysVideo` for that file. With this document root, the URL is `/fpgaloader.php`, without a `/server/` prefix. Stop the server with Ctrl+C. PHP's [`-S` and `-t` options](https://www.php.net/manual/en/features.commandline.webserver.php) provide this local web server and select its document root.
 
