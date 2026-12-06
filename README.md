@@ -92,19 +92,19 @@ Use the cadet's **graduating class year**, not the year the game was built. To m
 
 ### Routing controller keys (GPIO17 → Due D8)
 
-The cabinet's HDMI switch reports only the selected source as connected, so the Pi's own HDMI status (`/sys/class/drm/card0-HDMI-A-1/status`) shows whether the Pi is on screen. `tools/hdmi-mode.sh` checks it four times a second:
+The cabinet's HDMI switch reports only the selected source as connected, so the Pi's own HDMI status (`/sys/class/drm/card0-HDMI-A-1/status`) shows whether the Pi is on screen. `tools/hdmi-mode.sh` checks it ten times a second:
 
 | Screen | Pi HDMI status | GPIO17 / Due D8 | Pi gets keys |
 | --- | --- | --- | --- |
-| Pi | `connected`, held for 2 s | LOW | Yes |
-| Pi, first 2 s after switching | `connected` | HIGH | No |
+| Pi | `connected`, held for 0.25 s | LOW | Yes |
+| Pi, first 0.25 s after switching | `connected` | HIGH | No |
 | FPGA | `disconnected` | HIGH | No |
 
-The 2-second guard stops a button pressed just as the switch or monitor changes input from starting something on the Pi menu. A disconnect during the guard keeps keys blocked. The FPGA always receives the NES controller streams.
+The 0.25-second guard stops a button pressed just as the switch or monitor changes input from starting something on the Pi menu. A disconnect during the guard keeps keys blocked. The FPGA always receives the NES controller streams.
 
 Wiring: Pi **GPIO17 (header pin 11)** → 5 kΩ resistor → Due **D8**, with the Pi and Due sharing ground. Header pin 17 is 3.3 V power, not GPIO17. Disconnect the HDMI switch's status wire from D8. Both boards use 3.3 V logic, so no level shifter is needed.
 
-Settings (environment variables in `pi/arcade-hdmi-mode.service`): `ARCADE_PI_GUARD` (guard in whole seconds, default `2`), `ARCADE_PI_LEVEL` (`low` by default, matching `controllers/due_interface.c`; `high` inverts), `ARCADE_MODE_GPIO` (default `17`), and `ARCADE_DISPLAY_MODE`.
+Settings (environment variables in `pi/arcade-hdmi-mode.service`): `ARCADE_PI_GUARD_MS` (guard in milliseconds, default `250`), `ARCADE_HDMI_POLL` (seconds between checks, default `0.1`), `ARCADE_PI_LEVEL` (`low` by default, matching `controllers/due_interface.c`; `high` inverts), `ARCADE_MODE_GPIO` (default `17`), and `ARCADE_DISPLAY_MODE`.
 
 **Screen resolution.** The cabinet runs its screen at **1280×720**, which the Pi 3B+ draws much faster than 1920×1080. The same service sets this with `xrandr` each time the Pi's screen connects, retrying until the kiosk display is up, because `ARCADE_DISPLAY_MODE=1280x720` is set in its service file. Remove that variable to go back to the screen's default resolution. The `video=HDMI-A-1:1280x720@60` option on the kernel command line (`/boot/firmware/cmdline.txt`) only affects the boot console; the kiosk's X display ignores it.
 

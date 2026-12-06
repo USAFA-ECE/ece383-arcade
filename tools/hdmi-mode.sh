@@ -7,7 +7,7 @@
 #   disconnected -> FPGA on screen -> GPIO17 = other level -> no keys to the Pi
 # controllers/due_interface.c sends keys to the Pi while D8 is LOW, so
 # PI_LEVEL defaults to LOW. ARCADE_PI_LEVEL=high inverts it.
-# After the Pi comes on screen, keys stay blocked for GUARD seconds (default 2)
+# After the Pi comes on screen, keys stay blocked for GUARD_MS milliseconds (default 250)
 # before reaching the Pi. This covers the switch or monitor settling, so a
 # button meant for the FPGA can't start something on the Pi menu.
 # If ARCADE_DISPLAY_MODE is set (e.g. 1280x720), the Pi's screen is also set to
@@ -18,8 +18,8 @@
 set -u
 PIN="${ARCADE_MODE_GPIO:-17}"
 CONNECTOR="${ARCADE_HDMI_CONNECTOR:-/sys/class/drm/card0-HDMI-A-1}"
-INTERVAL="${ARCADE_HDMI_POLL:-0.25}"
-GUARD="${ARCADE_PI_GUARD:-2}"   # whole seconds
+INTERVAL="${ARCADE_HDMI_POLL:-0.1}"
+GUARD_MS="${ARCADE_PI_GUARD_MS:-250}"
 DISPLAY_MODE="${ARCADE_DISPLAY_MODE:-}"        # empty = leave the resolution alone
 DISPLAY_OUTPUT="${ARCADE_DISPLAY_OUTPUT:-HDMI-1}"
 case "${ARCADE_PI_LEVEL:-low}" in
@@ -45,6 +45,10 @@ set_mode() {
   xrandr --output "$DISPLAY_OUTPUT" --mode "$DISPLAY_MODE" 2>/dev/null
 }
 
+# Wait between polls with read's timeout on a pipe that never has data:
+# a builtin, so no sleep process is started for each poll.
+exec {nap}<> <(:)
+
 prev=""
 state=""          # blocked | waiting | allowed
 since=0
@@ -57,7 +61,7 @@ while true; do
     if [ "$status" = connected ]; then
       block; state=waiting; since=$(now_ms)
       [ -n "$DISPLAY_MODE" ] && { mode_ok=0; mode_next=0; mode_tries=0; }
-      say "Pi on screen: keys blocked for ${GUARD}s (GPIO$PIN $OTHER_NAME)"
+      say "Pi on screen: keys blocked for ${GUARD_MS} ms (GPIO$PIN $OTHER_NAME)"
     else
       block; state=blocked
       say "Pi not on screen ($status): GPIO$PIN $OTHER_NAME"
@@ -72,10 +76,9 @@ while true; do
       [ "$mode_tries" = 1 ] && say "can't set $DISPLAY_MODE yet (X display not ready?); retrying every 3 s"
     fi
   fi
-  if [ "$state" = waiting ] && [ $(( $(now_ms) - since )) -ge $(( GUARD * 1000 )) ]; then
+  if [ "$state" = waiting ] && [ $(( $(now_ms) - since )) -ge "$GUARD_MS" ]; then
     allow; state=allowed
-    say "Pi still on screen after ${GUARD}s: GPIO$PIN $PI_NAME, keys go to the Pi"
+    say "Pi still on screen after ${GUARD_MS} ms: GPIO$PIN $PI_NAME, keys go to the Pi"
   fi
-  sleep "$INTERVAL" &
-  wait $!
+  read -r -t "$INTERVAL" -u "$nap" _ || true
 done
