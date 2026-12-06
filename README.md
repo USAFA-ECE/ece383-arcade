@@ -68,7 +68,7 @@ Because `arcade-update` hard-resets the checkout, **commit changes to GitHub rat
 
 ### Kiosk menu
 
-The **Games** tab lists one folder per class year, oldest first. Press **A** or **Start** to open a folder and again to load a game, and **B** to go back to the class years.
+The **Games** tab lists one folder per class year, oldest first. Press **A** or **Start** to open a folder and again to load a game, and **B** to go back to the class years. While a game is programming, **Cancel** (or **B**) stops it; the FPGA is then left blank or partly programmed until another game is loaded.
 
 #### Which class-year folder a game goes in
 

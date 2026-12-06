@@ -370,12 +370,29 @@ async function launch(g) {
   if (launching) return;
   if (!g.exists) { toast('That game’s bitstream file is missing.'); return; }
   launching = true; lastFocus = document.activeElement;
-  openOverlay(`<div class="spin"></div><h1>Loading ${esc(g.title)}</h1><p>Programming the FPGA over USB-JTAG…</p><div class="bar"><i id="bar"></i></div>`, [], null);
-  let pct = 0; const tick = setInterval(() => { pct = Math.min(92, pct + (92 - pct) * 0.08 + 0.4); $('#bar').style.width = pct + '%'; }, 250);
+  // Cancel button (and B) stop the programmer. Presses in the first 0.6 s are
+  // ignored, so the press that started the load can't also cancel it.
+  const opened = Date.now(); let cancelling = false;
+  const cancelLoad = async () => {
+    if (cancelling || Date.now() - opened < 600) return;
+    cancelling = true;
+    const d = $('#dialog');
+    $('h1', d).textContent = 'Cancelling…'; $('p', d).textContent = 'Stopping the programmer.';
+    $('.actions', d)?.remove();
+    try { await api('cancel', {}, true); } catch { /* the load's own reply still arrives */ }
+  };
+  openOverlay(`<div class="spin"></div><h1>Loading ${esc(g.title)}</h1><p>Programming the FPGA over USB-JTAG…</p><div class="bar"><i id="bar"></i></div>`,
+    [{ label: 'Cancel', fn: cancelLoad, cls: 'first' }], cancelLoad);
+  let pct = 0; const tick = setInterval(() => { pct = Math.min(92, pct + (92 - pct) * 0.08 + 0.4); const b = $('#bar'); if (b) b.style.width = pct + '%'; }, 250);
   let r;
   try { r = await api('load', { name: g.file }, true); } catch (e) { r = { ok: false, log: String(e) }; }
   clearInterval(tick); launching = false;
-  if (r.ok) {
+  if (r.cancelled) {
+    openOverlay(`<div class="big bad-c">CANCELLED</div><h1>${esc(g.title)}</h1>
+      <p>Programming was stopped after ${r.seconds}s. The FPGA is now blank or partly programmed; load a game before playing.</p>`,
+      [{ label: 'Back to menu', fn: closeOverlay, cls: 'first' }, { label: 'Load again', fn: () => { closeOverlay(); launch(g); } }], closeOverlay);
+    refreshStatus(false);
+  } else if (r.ok) {
     openOverlay(`<div class="big ok-c">READY!</div><h1>${esc(g.title)}</h1>
       <p>Press the <b>silver HDMI button</b> on the cabinet to switch the display to the FPGA.<br>Both controllers now play the game.</p>
       <p>Programmed in ${r.seconds}s</p>`,
