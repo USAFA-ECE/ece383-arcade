@@ -104,7 +104,11 @@ The 2-second guard stops a button pressed just as the switch or monitor changes 
 
 Wiring: Pi **GPIO17 (header pin 11)** → 5 kΩ resistor → Due **D8**, with the Pi and Due sharing ground. Header pin 17 is 3.3 V power, not GPIO17. Disconnect the HDMI switch's status wire from D8. Both boards use 3.3 V logic, so no level shifter is needed.
 
-Settings (environment variables in `pi/arcade-hdmi-mode.service`): `ARCADE_PI_GUARD` (guard in whole seconds, default `2`), `ARCADE_PI_LEVEL` (`low` by default, matching `controllers/due_interface.c`; `high` inverts), `ARCADE_MODE_GPIO` (default `17`). To watch it work, run `journalctl -u arcade-hdmi-mode -f` on the Pi.
+Settings (environment variables in `pi/arcade-hdmi-mode.service`): `ARCADE_PI_GUARD` (guard in whole seconds, default `2`), `ARCADE_PI_LEVEL` (`low` by default, matching `controllers/due_interface.c`; `high` inverts), `ARCADE_MODE_GPIO` (default `17`), and `ARCADE_DISPLAY_MODE`.
+
+**Screen resolution.** The cabinet runs its screen at **1280×720**, which the Pi 3B+ draws much faster than 1920×1080. The same service sets this with `xrandr` each time the Pi's screen connects, retrying until the kiosk display is up, because `ARCADE_DISPLAY_MODE=1280x720` is set in its service file. Remove that variable to go back to the screen's default resolution. The `video=HDMI-A-1:1280x720@60` option on the kernel command line (`/boot/firmware/cmdline.txt`) only affects the boot console; the kiosk's X display ignores it.
+
+`arcade-update` refreshes the checkout but does not reinstall service files. After changing anything in `pi/*.service`, run `./pi/install.sh` (or copy the file to `/etc/systemd/system/`, then `sudo systemctl daemon-reload` and restart the service). To watch it work, run `journalctl -u arcade-hdmi-mode -f` on the Pi.
 
 ## Run the PHP web server manually
 
