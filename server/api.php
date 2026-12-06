@@ -3,6 +3,7 @@
 //   GET  api.php?action=games
 //   GET  api.php?action=status[&detect=1]
 //   POST api.php?action=load&name=FILE.bit
+//   POST api.php?action=cancel          (stops a load in progress)
 //   POST api.php?action=update
 //   POST api.php?action=power&do=reboot|poweroff
 // POSTs must send the header "X-Arcade: 1" so a random web page cannot trigger them.
@@ -21,18 +22,34 @@ function out(array $data, int $code = 200): never {
     exit;
 }
 
-/** Run a command (no shell) with a timeout. Returns [exitCode, combinedOutput]. */
-function run(array $cmd, int $timeout = 60): array {
+/** File whose presence asks a running load to stop (set by action=cancel). */
+function cancelFile(): string { return sys_get_temp_dir() . '/arcade-load.cancel'; }
+
+/**
+ * Run a command (no shell) with a timeout. Returns [exitCode, combinedOutput, cancelled].
+ * With $cancellable, the command is stopped (TERM, then KILL after 2 s) once
+ * cancelFile() appears.
+ */
+function run(array $cmd, int $timeout = 60, bool $cancellable = false): array {
     $p = proc_open($cmd, [1 => ['pipe', 'w'], 2 => ['redirect', 1]], $pipes);
     if (!is_resource($p)) return [-1, 'could not start ' . $cmd[0]];
     stream_set_blocking($pipes[1], false);
     $buf = '';
     $code = -1;
     $start = time();
+    $cancelled = false;
+    $termAt = 0.0;
     while (true) {
         $buf .= stream_get_contents($pipes[1]);
         $st = proc_get_status($p);
         if (!$st['running']) { $code = $st['exitcode']; break; }
+        if ($cancellable && !$cancelled && file_exists(cancelFile())) {
+            $cancelled = true; $termAt = microtime(true);
+            proc_terminate($p, 15);
+            $buf .= "
+[cancelled]";
+        }
+        if ($cancelled && microtime(true) - $termAt > 2) { proc_terminate($p, 9); usleep(200000); break; }
         if (time() - $start > $timeout) {
             proc_terminate($p, 9);
             $buf .= "\n[timed out after {$timeout}s]";
@@ -43,7 +60,7 @@ function run(array $cmd, int $timeout = 60): array {
     $buf .= stream_get_contents($pipes[1]);
     fclose($pipes[1]);
     proc_close($p);
-    return [$code, $buf];
+    return [$code, $buf, $cancelled];
 }
 
 function clean(string $s): string {
@@ -190,16 +207,25 @@ case 'load':
     if (!$game) out(['ok' => false, 'error' => 'Unknown or missing bitstream'], 404);
     $lock = lockProgrammer();
     if (!$lock) out(['ok' => false, 'error' => 'The programmer is busy. Try again in a moment.'], 409);
+    @unlink(cancelFile());   // a stale request must not stop this new load
     $t0 = microtime(true);
-    [$code, $o] = run(['openFPGALoader', '-b', BOARD, __DIR__ . '/bitstreams/' . $game['file']], 90);
+    [$code, $o, $cancelled] = run(['openFPGALoader', '-b', BOARD, __DIR__ . '/bitstreams/' . $game['file']], 90, true);
+    @unlink(cancelFile());
     flock($lock, LOCK_UN); fclose($lock);
-    $ok = $code === 0;
-    if ($ok) {
-        $s = readState();
-        $s['loaded'] = ['title' => $game['title'], 'file' => $game['file'], 'at' => time()];
-        writeState($s);
-    }
-    out(['ok' => $ok, 'title' => $game['title'], 'seconds' => round(microtime(true) - $t0, 1), 'log' => clean($o)]);
+    $ok = $code === 0 && !$cancelled;
+    $s = readState();
+    if ($ok) $s['loaded'] = ['title' => $game['title'], 'file' => $game['file'], 'at' => time()];
+    else $s['loaded'] = null;   // FPGA is now blank or partly programmed
+    writeState($s);
+    out(['ok' => $ok, 'cancelled' => $cancelled, 'title' => $game['title'], 'seconds' => round(microtime(true) - $t0, 1), 'log' => clean($o)]);
+
+case 'cancel':
+    if ($method !== 'POST') out(['error' => 'POST required'], 405);
+    // Only meaningful while a load holds the programmer lock.
+    $lock = lockProgrammer();
+    if ($lock) { flock($lock, LOCK_UN); fclose($lock); out(['ok' => false, 'error' => 'Nothing is loading']); }
+    @touch(cancelFile());
+    out(['ok' => true]);
 
 case 'update':
     if ($method !== 'POST') out(['error' => 'POST required'], 405);
