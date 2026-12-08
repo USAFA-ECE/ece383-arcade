@@ -1,0 +1,62 @@
+# Mednafen settings for the cabinet, passed on the command line by
+# tools/emu-launch.sh as "-name value", so nothing has to be configured by hand
+# on the Pi and updating this file in the repo updates the cabinet.
+#
+# Controller keys. The Due sends these USB keys for BOTH players (see README):
+#   arrows, a, b, Select = Space, Start = Enter.
+# Mednafen's numbers are SDL scancodes:
+#   a=4  b=5  Enter=40  Space=44  Right=79  Left=80  Down=81  Up=82
+
+# NES
+nes.input.port1 gamepad
+nes.input.port1.gamepad.a      keyboard 0x0 4
+nes.input.port1.gamepad.b      keyboard 0x0 5
+nes.input.port1.gamepad.select keyboard 0x0 44
+nes.input.port1.gamepad.start  keyboard 0x0 40
+nes.input.port1.gamepad.up     keyboard 0x0 82
+nes.input.port1.gamepad.down   keyboard 0x0 81
+nes.input.port1.gamepad.left   keyboard 0x0 80
+nes.input.port1.gamepad.right  keyboard 0x0 79
+
+# Game Boy / Game Boy Color
+gb.input.builtin.gamepad.a      keyboard 0x0 4
+gb.input.builtin.gamepad.b      keyboard 0x0 5
+gb.input.builtin.gamepad.select keyboard 0x0 44
+gb.input.builtin.gamepad.start  keyboard 0x0 40
+gb.input.builtin.gamepad.up     keyboard 0x0 82
+gb.input.builtin.gamepad.down   keyboard 0x0 81
+gb.input.builtin.gamepad.left   keyboard 0x0 80
+gb.input.builtin.gamepad.right  keyboard 0x0 79
+
+# Game Boy Advance (no shoulder buttons on the cabinet)
+gba.input.builtin.gamepad.a      keyboard 0x0 4
+gba.input.builtin.gamepad.b      keyboard 0x0 5
+gba.input.builtin.gamepad.select keyboard 0x0 44
+gba.input.builtin.gamepad.start  keyboard 0x0 40
+gba.input.builtin.gamepad.up     keyboard 0x0 82
+gba.input.builtin.gamepad.down   keyboard 0x0 81
+gba.input.builtin.gamepad.left   keyboard 0x0 80
+gba.input.builtin.gamepad.right  keyboard 0x0 79
+
+# PC Engine (I = a, II = b, Run = Start)
+pce.input.port1 gamepad
+pce.input.port1.gamepad.i      keyboard 0x0 4
+pce.input.port1.gamepad.ii     keyboard 0x0 5
+pce.input.port1.gamepad.select keyboard 0x0 44
+pce.input.port1.gamepad.run    keyboard 0x0 40
+pce.input.port1.gamepad.up     keyboard 0x0 82
+pce.input.port1.gamepad.down   keyboard 0x0 81
+pce.input.port1.gamepad.left   keyboard 0x0 80
+pce.input.port1.gamepad.right  keyboard 0x0 79
+
+# Display: fullscreen at the desktop resolution (1280x720), whole-number scaling,
+# no filtering. Cheapest on the Pi 3.
+video.fs 1
+nes.stretch aspect_int
+gb.stretch aspect_int
+gba.stretch aspect_int
+pce.stretch aspect_int
+nes.videoip 0
+gb.videoip 0
+gba.videoip 0
+pce.videoip 0

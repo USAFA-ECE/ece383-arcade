@@ -1,0 +1,20 @@
+{
+  "systems": [
+    { "key": "nes", "name": "NES",              "tag": "NES", "exts": ["nes", "unf", "unif"] },
+    { "key": "gb",  "name": "GAME BOY",         "tag": "GB",  "exts": ["gb", "gbc"] },
+    { "key": "gba", "name": "GAME BOY ADVANCE", "tag": "GBA", "exts": ["gba"] },
+    { "key": "pce", "name": "PC ENGINE",        "tag": "PCE", "exts": ["pce"] }
+  ],
+  "games": [
+    { "system": "nes", "title": "Falling", "rom": "roms/nes/falling.nes", "image": "images/emu/falling.png",
+      "desc": "Fall through the sky in day, sunset or night mode. By xram64 (MIT)." },
+    { "system": "nes", "title": "Twin Dragons", "rom": "roms/nes/twin_dragons.nes", "image": "images/emu/twin_dragons.png",
+      "desc": "Platformer by Garydos (zlib). Alpha version." },
+    { "system": "nes", "title": "Petris", "rom": "roms/nes/petris.nes", "image": "images/emu/petris.png",
+      "desc": "Pet the dog. By Mark T. Tomczak (MIT)." },
+    { "system": "gb", "title": "Astro Attack", "rom": "roms/gb/astroattack.gb", "image": "images/emu/astroattack.png",
+      "desc": "Space shooter by Lars Weide (MIT)." },
+    { "system": "gb", "title": "Flooder", "rom": "roms/gb/flooder.gb", "image": "images/emu/flooder.png",
+      "desc": "Flood the board with one color. By Obalfour (MIT)." }
+  ]
+}

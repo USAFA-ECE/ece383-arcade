@@ -153,7 +153,8 @@
 <header>
   <div class="logo"><small>ECE 383</small><b>ARCADE</b></div>
   <nav id="tabs">
-    <div class="tab active" data-view="games" tabindex="0">Games</div>
+    <div class="tab active" data-view="games" tabindex="0">FPGA Games</div>
+    <div class="tab" data-view="pi" tabindex="0">Pi Games</div>
     <div class="tab" data-view="controls" tabindex="0">Test</div>
     <div class="tab" data-view="system" tabindex="0">System</div>
   </nav>
@@ -170,6 +171,11 @@
   <section class="view active" id="v-games">
     <h2 id="gamesTitle">Choose a class year</h2>
     <div class="grid" id="grid"></div>
+  </section>
+
+  <section class="view" id="v-pi">
+    <h2 id="piTitle">SELECT SYSTEM</h2>
+    <div class="grid" id="piGrid"></div>
   </section>
 
   <section class="view" id="v-controls">
@@ -248,6 +254,7 @@ function showView(name) {
   $$('.view').forEach(v => v.classList.toggle('active', v.id === 'v-' + name));
   $$('.tab').forEach(t => t.classList.toggle('active', t.dataset.view === name));
   if (name === 'system') refreshStatus(false);
+  if (name === 'pi') loadPi();
   if (name === 'controls') runChecks();
   else if (bt.active) stopButtonTest('cancelled');
 }
@@ -385,6 +392,83 @@ function renderGames(focusKey) {
 function closeFolder() {
   if (openYear === null) return false;
   const k = openYear; openYear = null; renderGames(k); return true;
+}
+
+/* ---------------- Pi games (emulators) ---------------- */
+// Same folder -> game flow as the FPGA games. One folder per system. A game runs
+// on the Pi itself (tools/emu-launch.sh): the menu is frozen and hidden while it
+// plays, and holding SELECT + START quits and brings the menu back.
+let piData = null, piOpen = null, blockKeysUntil = 0;
+async function loadPi() {
+  try { piData = await api('emulators'); } catch { piData = null; }
+  renderPi();
+}
+function renderPi(focusKey) {
+  const grid = $('#piGrid');
+  if (!piData) { $('#piTitle').textContent = 'PI GAMES'; grid.innerHTML = '<div class="empty">Could not reach the menu server.</div>'; return; }
+  if (!piData.installed) { $('#piTitle').textContent = 'PI GAMES'; grid.innerHTML = '<div class="empty">The emulator is still installing itself.<br>Check back in a few minutes.</div>'; return; }
+  const systems = piData.systems || [];
+  if (!systems.length) { $('#piTitle').textContent = 'PI GAMES'; grid.innerHTML = '<div class="empty">No games found. Put ROMs in ~/roms/&lt;system&gt;/ on the Pi.</div>'; return; }
+  const open = piOpen !== null && systems.find(x => x.key === piOpen);
+  if (!open) {
+    piOpen = null;
+    $('#piTitle').textContent = 'SELECT SYSTEM';
+    grid.innerHTML = systems.map(x => {
+      const pics = x.games.filter(g => g.image).slice(0, 4), n = x.games.length;
+      return `
+      <div class="card folder" tabindex="0" data-key="${esc(x.key)}">
+        <div class="art">
+          ${pics.length ? `<div class="mosaic n${pics.length}">${pics.map(g => `<div><img data-src="${esc(g.image)}" data-fit="cover" alt=""></div>`).join('')}</div>` : ''}
+          <div class="yr">${esc(x.tag)}</div>
+        </div>
+        <div class="meta"><div class="title">${esc(x.name)}</div><div class="desc">${n} GAME${n === 1 ? '' : 'S'} - PRESS A</div></div>
+      </div>`;
+    }).join('');
+    $$('.card', grid).forEach(c => c.addEventListener('click', () => { piOpen = c.dataset.key; renderPi(); }));
+    fillThumbs(grid);
+    const target = (focusKey && $$('.card', grid).find(c => c.dataset.key === focusKey)) || $('.card', grid);
+    if (target && !overlayOpen && currentView() === 'pi') target.focus();
+    return;
+  }
+  $('#piTitle').innerHTML = `${esc(open.name)}<span id="crumb"><kbd>B</kbd> Back</span>`;
+  grid.innerHTML = open.games.map((g, i) => `
+    <div class="card" tabindex="0" data-i="${i}">
+      <div class="art">${g.image ? `<img data-src="${esc(g.image)}" data-fit="contain" alt="">` : `<div class="ph">${esc(g.title[0])}</div>`}</div>
+      <div class="meta"><div class="title">${esc(g.title)}</div><div class="desc">${esc(g.desc || 'PRESS A TO PLAY')}</div></div>
+    </div>`).join('');
+  $$('.card', grid).forEach(c => c.addEventListener('click', () => piConfirm(open.games[c.dataset.i])));
+  fillThumbs(grid);
+  const first = $('.card', grid); if (first && !overlayOpen) first.focus();
+}
+function closePiFolder() { const k = piOpen; piOpen = null; renderPi(k); }
+
+function piConfirm(g) {
+  lastFocus = document.activeElement;
+  openOverlay(`<div class="big ok-c">${esc(g.title)}</div>
+    <p>To quit the game and come back to this menu,<br><b>hold SELECT and START together for 1 second</b>.</p>`,
+    [{ label: 'OK', fn: () => piPlay(g), cls: 'first' }], closeOverlay);
+}
+let piPoll = null;
+async function piPlay(g) {
+  openOverlay(`<div class="big ok-c">PLAYING</div><h1>${esc(g.title)}</h1>
+    <p>Hold <b>SELECT + START</b> for 1 second to quit.</p>`, [], null);
+  let r; try { r = await api('emu_launch', { id: g.id }, true); } catch { r = { ok: false, error: 'Could not reach the menu server.' }; }
+  if (!r.ok) {
+    openOverlay(`<div class="big bad-c">ERROR</div><h1>${esc(g.title)}</h1><p>${esc(r.error || 'The game did not start.')}</p>`,
+      [{ label: 'OK', fn: closeOverlay, cls: 'first' }], closeOverlay);
+    return;
+  }
+  // The menu is frozen while the game runs; the first poll after it thaws sees the game has ended.
+  clearInterval(piPoll);
+  piPoll = setInterval(async () => {
+    let st; try { st = await api('emu_status'); } catch { return; }
+    if (st.running) return;
+    clearInterval(piPoll); piPoll = null;
+    blockKeysUntil = Date.now() + 800;        // ignore the buttons still held from quitting
+    closeOverlay();
+    if (st.lastExit && st.lastSeconds < 5) toast('That game could not start.');
+    refreshStatus(false);
+  }, 1000);
 }
 
 /* ---------------- overlay ---------------- */
@@ -532,12 +616,14 @@ function move(dir) {
 }
 function back() {
   if (overlayOpen) { if (onBack) onBack(); return; }
+  if (currentView() === 'pi' && piOpen !== null && !document.activeElement?.classList.contains('tab')) { closePiFolder(); return; }
   if (currentView() !== 'games') { showView('games'); $('.card')?.focus(); return; }
   // In a class-year folder, B goes back to the folder list, unless focus is up
   // on the tabs. (In the folder list there is nowhere further back to go.)
   if (!document.activeElement?.classList.contains('tab')) closeFolder();
 }
 addEventListener('keydown', e => {
+  if (Date.now() < blockKeysUntil) { e.preventDefault(); return; }
   syncConsoleAccess();
   if (consoleAccess.press(e.key, { mainScreen: currentView() === 'games' && openYear === null && !overlayOpen && !bt.active, repeat: e.repeat })) {
     e.preventDefault(); syncConsoleAccess(); return;

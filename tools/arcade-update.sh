@@ -14,9 +14,21 @@ STATUS="$(dirname "$DIR")/.arcade-update.status"
 WAIT="${ARCADE_NET_WAIT:-45}"
 
 say() { echo "[arcade-update] $*"; }
+# After every check, make sure the rest of the Pi's software is installed
+# (tools/arcade-setup.sh: emulator, FPGA loader, ROM folders). It runs as a
+# low-priority transient systemd unit so a slow first install can't hold up boot
+# or this script. Needs passwordless sudo, as on the cabinet; skipped otherwise.
+run_setup() {
+  [ -x "$DIR/tools/arcade-setup.sh" ] && sudo -n true 2>/dev/null || return 0
+  sudo -n systemctl reset-failed arcade-setup 2>/dev/null
+  sudo -n systemd-run --quiet --no-block --unit=arcade-setup \
+    --property=Nice=19 --property=IOSchedulingClass=idle \
+    "$DIR/tools/arcade-setup.sh" >/dev/null 2>&1 || true
+}
 finish() {  # finish RESULT [MESSAGE]
   local commit=""; [ -d "$DIR/.git" ] && commit="$(git -C "$DIR" rev-parse --short HEAD 2>/dev/null)"
   printf '{"time":%s,"result":"%s","commit":"%s"}\n' "$(date +%s)" "$1" "$commit" > "$STATUS"
+  run_setup
   echo "$1"; exit 0
 }
 

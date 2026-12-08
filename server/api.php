@@ -155,6 +155,50 @@ function updateStatus(): array {
     return is_array($a) ? $a : [];
 }
 
+// ---- Pi games (emulators) --------------------------------------------------
+// Bundled games are listed in emulators.json; any ROM dropped into server/roms/<system>/
+// or ~/roms/<system>/ is listed too. The emulator itself is tools/emu-launch.sh.
+const EMULATOR = '/usr/games/mednafen';
+
+function emuHome(): string { return rtrim(getenv('HOME') ?: '/home/arcade', '/'); }
+
+/** @return array{systems: array, games: array} games carry a private 'path'. */
+function emuCatalog(): array {
+    $cfg = json_decode((string)@file_get_contents(__DIR__ . '/emulators.json'), true);
+    $systems = [];
+    foreach (($cfg['systems'] ?? []) as $s) $systems[$s['key']] = $s;
+    $games = [];
+    $seen = [];
+    $add = function (string $sys, string $path, string $title, ?string $image, string $desc, string $source) use (&$games, &$seen, $systems) {
+        if (!isset($systems[$sys]) || !is_file($path)) return;
+        $real = realpath($path) ?: $path;
+        if (isset($seen[$real])) return;
+        $seen[$real] = true;
+        $games[] = ['id' => $sys . '/' . basename($path), 'system' => $sys, 'title' => $title,
+                    'image' => $image, 'desc' => $desc, 'source' => $source, 'path' => $real];
+    };
+    foreach (($cfg['games'] ?? []) as $g) {
+        $img = !empty($g['image']) && is_file(__DIR__ . '/' . $g['image']) ? $g['image'] : null;
+        $add($g['system'], __DIR__ . '/' . $g['rom'], $g['title'], $img, $g['desc'] ?? '', 'bundled');
+    }
+    foreach ($systems as $key => $s) {
+        foreach ([__DIR__ . "/roms/$key", emuHome() . "/roms/$key"] as $dir) {
+            foreach (glob("$dir/*") ?: [] as $f) {
+                if (!in_array(strtolower(pathinfo($f, PATHINFO_EXTENSION)), $s['exts'], true)) continue;
+                $title = trim(preg_replace('/\s*[\(\[].*?[\)\]]/', '', str_replace('_', ' ', pathinfo($f, PATHINFO_FILENAME))) ?? '');
+                $add($key, $f, $title !== '' ? $title : basename($f), null, 'Your own ROM. Press A to play.', 'user');
+            }
+        }
+    }
+    usort($games, fn($a, $b) => strcasecmp($a['title'], $b['title']));
+    return ['systems' => $systems, 'games' => $games];
+}
+
+function emuRunning(): bool {
+    $pid = (int)trim((string)@file_get_contents('/tmp/arcade-emu.pid'));
+    return $pid > 0 && is_dir("/proc/$pid");
+}
+
 // ---- guards ---------------------------------------------------------------
 $host = strtolower($_SERVER['HTTP_HOST'] ?? '');
 if (!preg_match('/^(127\.0\.0\.1|localhost)(:\d+)?$/', $host)) out(['error' => 'bad host'], 403);
@@ -223,6 +267,34 @@ case 'load':
     else $s['loaded'] = null;   // FPGA is now blank or partly programmed
     writeState($s);
     out(['ok' => $ok, 'cancelled' => $cancelled, 'title' => $game['title'], 'seconds' => round(microtime(true) - $t0, 1), 'log' => clean($o)]);
+
+case 'emulators':
+    $cat = emuCatalog();
+    $out = [];
+    foreach ($cat['systems'] as $key => $sys) {
+        $list = array_values(array_filter($cat['games'], fn($g) => $g['system'] === $key));
+        if (!$list) continue;
+        $out[] = ['key' => $key, 'name' => $sys['name'], 'tag' => $sys['tag'],
+                  'games' => array_map(fn($g) => array_diff_key($g, ['path' => 1]), $list)];
+    }
+    out(['installed' => is_executable(EMULATOR), 'systems' => $out]);
+
+case 'emu_status':
+    $last = preg_split('/\s+/', trim((string)@file_get_contents('/tmp/arcade-emu.last')));
+    out(['running' => emuRunning(), 'lastExit' => isset($last[0]) && $last[0] !== '' ? (int)$last[0] : null,
+         'lastSeconds' => isset($last[1]) ? (int)$last[1] : null]);
+
+case 'emu_launch':
+    if ($method !== 'POST') out(['error' => 'POST required'], 405);
+    if (!is_executable(EMULATOR)) out(['ok' => false, 'error' => 'The emulator is not installed yet. It installs itself in the background; try again in a few minutes.'], 503);
+    if (emuRunning()) out(['ok' => false, 'error' => 'A game is already running.'], 409);
+    $rom = null;
+    foreach (emuCatalog()['games'] as $g) if ($g['id'] === (string)($_GET['id'] ?? '')) $rom = $g['path'];
+    if (!$rom) out(['ok' => false, 'error' => 'Unknown game'], 404);
+    @unlink('/tmp/arcade-emu.last');
+    shell_exec('setsid -f ' . escapeshellarg(REPO . '/tools/emu-launch.sh') . ' ' . escapeshellarg($rom) . ' >/dev/null 2>&1 </dev/null');
+    for ($i = 0; $i < 30 && !emuRunning() && !is_file('/tmp/arcade-emu.last'); $i++) usleep(100000);
+    out(['ok' => emuRunning(), 'error' => emuRunning() ? null : 'The game did not start.']);
 
 case 'cancel':
     if ($method !== 'POST') out(['error' => 'POST required'], 405);
