@@ -3,6 +3,7 @@
     { "key": "nes", "name": "NES",              "tag": "NES", "exts": ["nes", "unf", "unif"] },
     { "key": "gb",  "name": "GAME BOY",         "tag": "GB",  "exts": ["gb", "gbc"] },
     { "key": "gba", "name": "GAME BOY ADVANCE", "tag": "GBA", "exts": ["gba"] },
+    { "key": "rust", "name": "RUST", "tag": "RS", "exts": [], "native": true },
     { "key": "pce", "name": "PC ENGINE",        "tag": "PCE", "exts": ["pce"] }
   ],
   "games": [

@@ -404,8 +404,8 @@ async function loadPi() {
 function renderPi(focusKey) {
   const grid = $('#piGrid');
   if (!piData) { $('#piTitle').textContent = 'PI GAMES'; grid.innerHTML = '<div class="empty">Could not reach the menu server.</div>'; return; }
-  if (!piData.installed) { $('#piTitle').textContent = 'PI GAMES'; grid.innerHTML = '<div class="empty">The emulator is still installing itself.<br>Check back in a few minutes.</div>'; return; }
   const systems = piData.systems || [];
+  if (!systems.length && !piData.installed) { $('#piTitle').textContent = 'PI GAMES'; grid.innerHTML = '<div class="empty">The emulator is still installing itself.<br>Check back in a few minutes.</div>'; return; }
   if (!systems.length) { $('#piTitle').textContent = 'PI GAMES'; grid.innerHTML = '<div class="empty">No games found. Put ROMs in ~/roms/&lt;system&gt;/ on the Pi.</div>'; return; }
   const open = piOpen !== null && systems.find(x => x.key === piOpen);
   if (!open) {

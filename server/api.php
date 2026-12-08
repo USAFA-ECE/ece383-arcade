@@ -181,6 +181,14 @@ function emuCatalog(): array {
         $img = !empty($g['image']) && is_file(__DIR__ . '/' . $g['image']) ? $g['image'] : null;
         $add($g['system'], __DIR__ . '/' . $g['rom'], $g['title'], $img, $g['desc'] ?? '', 'bundled');
     }
+    // Native games built on a laptop: server/rust/<id>/{game.json, <binary>, cover.png}.
+    foreach (glob(__DIR__ . '/rust/*/game.json') ?: [] as $meta) {
+        $dir = dirname($meta);
+        $m = json_decode((string)file_get_contents($meta), true);
+        if (!is_array($m) || empty($m['bin']) || !preg_match('/^[A-Za-z0-9_.-]+$/', $m['bin'])) continue;
+        $img = !empty($m['image']) && is_file("$dir/{$m['image']}") ? 'rust/' . basename($dir) . '/' . $m['image'] : null;
+        $add('rust', "$dir/{$m['bin']}", $m['title'] ?? basename($dir), $img, $m['desc'] ?? '', 'bundled');
+    }
     foreach ($systems as $key => $s) {
         foreach ([__DIR__ . "/roms/$key", emuHome() . "/roms/$key"] as $dir) {
             foreach (glob("$dir/*") ?: [] as $f) {
@@ -273,7 +281,7 @@ case 'emulators':
     $out = [];
     foreach ($cat['systems'] as $key => $sys) {
         $list = array_values(array_filter($cat['games'], fn($g) => $g['system'] === $key));
-        if (!$list) continue;
+        if (!$list || (empty($sys['native']) && !is_executable(EMULATOR))) continue;
         $out[] = ['key' => $key, 'name' => $sys['name'], 'tag' => $sys['tag'],
                   'games' => array_map(fn($g) => array_diff_key($g, ['path' => 1]), $list)];
     }
@@ -286,7 +294,9 @@ case 'emu_status':
 
 case 'emu_launch':
     if ($method !== 'POST') out(['error' => 'POST required'], 405);
-    if (!is_executable(EMULATOR)) out(['ok' => false, 'error' => 'The emulator is not installed yet. It installs itself in the background; try again in a few minutes.'], 503);
+    $native = false;
+    foreach (emuCatalog()['games'] as $g) if ($g['id'] === (string)($_GET['id'] ?? '') && $g['system'] === 'rust') $native = true;
+    if (!$native && !is_executable(EMULATOR)) out(['ok' => false, 'error' => 'The emulator is not installed yet. It installs itself in the background; try again in a few minutes.'], 503);
     if (emuRunning()) out(['ok' => false, 'error' => 'A game is already running.'], 409);
     $rom = null;
     foreach (emuCatalog()['games'] as $g) if ($g['id'] === (string)($_GET['id'] ?? '')) $rom = $g['path'];

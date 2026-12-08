@@ -16,8 +16,12 @@ LAST=/tmp/arcade-emu.last
 
 exec 9>/tmp/arcade-emu.lock
 flock -n 9 || exit 3                      # already running
-[ -x "$EMU" ] || { echo "127 0" > "$LAST"; exit 127; }
 [ -f "$ROM" ] || { echo "2 0" > "$LAST"; exit 2; }
+# A native program (an ELF binary, e.g. a Rust game from server/rust/) runs as is;
+# anything else is a ROM for Mednafen.
+native=0; [ "$(head -c4 "$ROM" 2>/dev/null)" = $'\x7fELF' ] && native=1
+if [ $native = 0 ] && [ ! -x "$EMU" ]; then echo "127 0" > "$LAST"; exit 127; fi
+[ $native = 1 ] && [ ! -x "$ROM" ] && chmod u+x "$ROM" 2>/dev/null
 
 export DISPLAY="${DISPLAY:-:0}" XAUTHORITY="${XAUTHORITY:-$HOME/.Xauthority}"
 args=()
@@ -33,11 +37,11 @@ echo $$ > "$PIDF"; rm -f "$LAST"
 sleep 0.6                                  # let the menu draw its "playing" message
 pkill -STOP -x chromium 2>/dev/null
 start=$(date +%s)
-"$EMU" "${args[@]}" "$ROM" > /tmp/arcade-emu.log 2>&1 &
+if [ $native = 1 ]; then "$ROM" > /tmp/arcade-emu.log 2>&1 & else "$EMU" "${args[@]}" "$ROM" > /tmp/arcade-emu.log 2>&1 & fi
 mp=$!
 python3 "$ROOT/tools/emu-exit-watch.py" "$mp" 1.0 &
 wp=$!
-( sleep 3; xdotool search --onlyvisible --class mednafen windowfocus 2>/dev/null ) &
+[ $native = 1 ] || ( sleep 3; xdotool search --onlyvisible --class mednafen windowfocus 2>/dev/null ) &
 wait "$mp"; code=$?
 wait "$wp" 2>/dev/null                      # the watcher also waits for the buttons to be released
 echo "$code $(( $(date +%s) - start ))" > "$LAST"
