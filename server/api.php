@@ -82,6 +82,8 @@ function games(): array {
     // Explicit console membership keeps student projects in their class years.
     $consoles = json_decode((string)@file_get_contents(__DIR__ . '/consoles.json'), true);
     if (!is_array($consoles)) $consoles = [];
+    $demos = json_decode((string)@file_get_contents(__DIR__ . '/demos.json'), true);
+    if (!is_array($demos)) $demos = [];
     $fh = @fopen(__DIR__ . '/bitstreams.csv', 'r');
     if (!$fh) return $list;
     fgetcsv($fh, 0, ',', '"', '');           // header
@@ -96,7 +98,8 @@ function games(): array {
             'desc'   => trim($r[3] ?? ''),
             'exists' => is_file(__DIR__ . "/bitstreams/$file"),
             'year'   => classYear($file),
-            'category' => in_array($file, $consoles, true) ? 'consoles' : null,
+            'category' => in_array($file, $consoles, true) ? 'consoles' : (isset($demos[$file]) ? 'demos' : null),
+            'output' => ($demos[$file]['output'] ?? '') === 'leds' ? 'leds' : 'hdmi',
         ];
     }
     fclose($fh);
@@ -109,7 +112,8 @@ function games(): array {
         if (in_array($file, $known, true)) continue;
         $title = trim(preg_replace('/([a-z])([A-Z])/', '$1 $2', str_replace(['_', '-'], ' ', preg_replace('/\.bit$/i', '', $file))) ?? $file);
         $list[] = ['title' => $title, 'file' => $file, 'image' => null, 'desc' => '', 'exists' => true, 'year' => classYear($file),
-            'category' => in_array($file, $consoles, true) ? 'consoles' : null];
+            'category' => in_array($file, $consoles, true) ? 'consoles' : (isset($demos[$file]) ? 'demos' : null),
+            'output' => ($demos[$file]['output'] ?? '') === 'leds' ? 'leds' : 'hdmi'];
     }
     return $list;
 }
