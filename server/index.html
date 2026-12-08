@@ -167,7 +167,7 @@
 
 <main>
   <section class="view active" id="v-games">
-    <h2 id="gamesTitle">Choose a class year</h2>
+    <h2 id="gamesTitle">Choose a category</h2>
     <div class="grid" id="grid"></div>
   </section>
 
@@ -268,6 +268,7 @@ try { consoleStorage = sessionStorage; } catch {}
 const consoleAccess = new ConsoleAccess(consoleStorage);
 let consolesVisible = consoleAccess.isUnlocked();
 const isConsole = g => g.category === 'consoles';
+const isDemo = g => g.category === 'demos';
 const visibleGames = games => games.filter(g => !isConsole(g) || consoleAccess.isUnlocked());
 let allGames = [], openYear = null;   // openYear: null = folder list, else a folder key
 let lastLoaded = null;
@@ -277,9 +278,9 @@ function renderLoadedGame() {
   $('#pLoaded').hidden = !visible;
   if (visible) $('#tLoaded').textContent = lastLoaded.title;
 }
-const yearKey = g => isConsole(g) ? 'consoles' : g.year ? String(g.year) : 'other';
-const yearName = k => k === 'consoles' ? 'CONSOLES' : k === 'other' ? 'OTHER GAMES' : 'CLASS OF ' + k;
-const folderOrder = k => k === 'consoles' ? 10000 : k === 'other' ? 10001 : Number(k);
+const yearKey = g => isConsole(g) ? 'consoles' : isDemo(g) ? 'demos' : g.year ? String(g.year) : 'other';
+const yearName = k => k === 'consoles' ? 'CONSOLES' : k === 'demos' ? 'DEMOS' : k === 'other' ? 'OTHER GAMES' : 'CLASS OF ' + k;
+const folderOrder = k => k === 'demos' ? 9999 : k === 'consoles' ? 10000 : k === 'other' ? 10001 : Number(k);
 function syncConsoleAccess() {
   const unlocked = consoleAccess.isUnlocked();
   if (unlocked === consolesVisible) return;
@@ -354,16 +355,16 @@ function renderGames(focusKey) {
   const open = openYear !== null && fs.find(f => f.key === openYear);
   if (!open) {
     openYear = null;
-    $('#gamesTitle').textContent = consolesVisible ? 'SELECT CATEGORY' : 'SELECT CLASS YEAR';
+    $('#gamesTitle').textContent = 'SELECT CATEGORY';
     grid.innerHTML = fs.map(f => {
       const pics = f.games.filter(g => g.image).slice(0, 4);
       const n = f.games.length;
-      const noun = f.key === 'consoles' ? 'CONSOLE' : 'GAME';
+      const noun = f.key === 'consoles' ? 'CONSOLE' : f.key === 'demos' ? 'DEMO' : 'GAME';
       return `
       <div class="card folder" tabindex="0" data-key="${esc(f.key)}">
         <div class="art">
           ${pics.length ? `<div class="mosaic n${pics.length}">${pics.map(g => `<div><img data-src="${esc(g.image)}" data-fit="cover" alt=""></div>`).join('')}</div>` : ''}
-          <div class="yr">${esc(f.key === 'consoles' ? 'TV' : f.key === 'other' ? '??' : "'" + f.key.slice(2))}</div>
+          <div class="yr">${esc(f.key === 'consoles' ? 'TV' : f.key === 'demos' ? 'DM' : f.key === 'other' ? '??' : "'" + f.key.slice(2))}</div>
         </div>
         <div class="meta"><div class="title">${esc(yearName(f.key))}</div><div class="desc">${n} ${noun}${n === 1 ? '' : 'S'} - PRESS A</div></div>
       </div>`;
@@ -519,7 +520,7 @@ async function launch(g) {
     refreshStatus(false);
   } else if (r.ok) {
     openOverlay(`<div class="big ok-c">READY!</div><h1>${esc(g.title)}</h1>
-      <p>Press the <b>silver HDMI button</b> to switch the display to the arcade.</p>`,
+      <p>${g.output === 'leds' ? 'The trackball LEDs are cycling through the color wheel. Keep the display on this menu.' : 'Press the <b>silver HDMI button</b> to switch the display to the arcade.'}</p>`,
       [{ label: 'OK', fn: closeOverlay, cls: 'first' }], closeOverlay);
     refreshStatus(false);
   } else {
@@ -681,7 +682,7 @@ $('#bProg').addEventListener('click', async () => {
   if (!g) { setChk('prog', 'bad', 'no game bitstreams to load'); return; }
   setChk('prog', 'run', `loading ${g.title}…`);
   const r = await api('load', { name: g.file }, true);
-  setChk('prog', r.ok ? 'ok' : 'bad', r.ok ? `${g.title} programmed in ${r.seconds}s — switch HDMI to FPGA to see it` : (r.error || (r.log || '').split('\n').slice(-2).join(' ')));
+  setChk('prog', r.ok ? 'ok' : 'bad', r.ok ? `${g.title} programmed in ${r.seconds}s — ${g.output === 'leds' ? 'check the trackball LEDs; keep the display on this menu' : 'switch HDMI to FPGA to see it'}` : (r.error || (r.log || '').split('\n').slice(-2).join(' ')));
   refreshStatus(false);
 });
 

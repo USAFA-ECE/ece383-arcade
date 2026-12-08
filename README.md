@@ -76,6 +76,20 @@ The menu has three tabs; **Select** moves between them.
 - **Test** checks the USB devices, FPGA and update status, and has a guided button test for both players.
 - **System** shows the Pi's address and status, checks for updates, re-detects the FPGA, and reboots or shuts down the Pi.
 
+#### Demos category
+
+**Demos** is always visible beside the class years. **Trackball Color Wheel**
+cycles the three/four SK6812 RGB pixels under the trackball together through
+red, yellow, green, cyan, blue and magenta, returning to red about every 25.6 s.
+It uses JA4/AB18 and the documented 5 V buffer, with brightness capped at 63/255.
+After loading, keep the display on the menu: this demo drives the LEDs and has
+no HDMI output. Loading another FPGA bitstream replaces the demo.
+
+`server/demos.json` explicitly assigns demo filenames to this category; set
+`"output": "leds"` for demos without video, or `"output": "hdmi"` for video demos.
+The [HDL, timing reference, testbench and build script](demos/trackball-color-wheel/)
+are included. This design has no processor or application ELF.
+
 #### Hidden Consoles category
 
 On the main **Games** screen, where the class-year folders appear, enter
