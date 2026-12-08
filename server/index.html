@@ -221,6 +221,7 @@
 <div id="overlay"><div class="dialog" id="dialog"></div></div>
 <div id="toast"></div>
 
+<script src="console-access.js"></script>
 <script>
 'use strict';
 const $ = (s, r = document) => r.querySelector(s);
@@ -242,6 +243,7 @@ document.body.classList.add('idle');
 
 /* ---------------- views ---------------- */
 function showView(name) {
+  consoleAccess.resetSequence();
   $$('.view').forEach(v => v.classList.toggle('active', v.id === 'v-' + name));
   $$('.tab').forEach(t => t.classList.toggle('active', t.dataset.view === name));
   if (name === 'system') refreshStatus(false);
@@ -253,15 +255,50 @@ const currentView = () => $('.tab.active').dataset.view;
 
 /* ---------------- games ---------------- */
 // Games are grouped into one folder per class year (from the C25/C26/... prefix of
-// the bitstream name), oldest class first. Games without a year go in "Other".
+// the bitstream name), oldest class first. Explicit console entries are hidden
+// until the main-screen Konami sequence unlocks their separate folder.
+let consoleStorage;
+try { consoleStorage = sessionStorage; } catch {}
+const consoleAccess = new ConsoleAccess(consoleStorage);
+let consolesVisible = consoleAccess.isUnlocked();
+const isConsole = g => g.category === 'consoles';
+const visibleGames = games => games.filter(g => !isConsole(g) || consoleAccess.isUnlocked());
 let allGames = [], openYear = null;   // openYear: null = folder list, else a folder key
-const yearKey = g => g.year ? String(g.year) : 'other';
-const yearName = k => k === 'other' ? 'OTHER GAMES' : 'CLASS OF ' + k;
+let lastLoaded = null;
+function renderLoadedGame() {
+  const game = lastLoaded && allGames.find(g => g.file === lastLoaded.file);
+  const visible = lastLoaded && allGames.length && (!game || !isConsole(game) || consoleAccess.isUnlocked());
+  $('#pLoaded').hidden = !visible;
+  if (visible) $('#tLoaded').textContent = lastLoaded.title;
+}
+const yearKey = g => isConsole(g) ? 'consoles' : g.year ? String(g.year) : 'other';
+const yearName = k => k === 'consoles' ? 'CONSOLES' : k === 'other' ? 'OTHER GAMES' : 'CLASS OF ' + k;
+const folderOrder = k => k === 'consoles' ? 10000 : k === 'other' ? 10001 : Number(k);
+function syncConsoleAccess() {
+  const unlocked = consoleAccess.isUnlocked();
+  if (unlocked === consolesVisible) return;
+  consolesVisible = unlocked;
+  renderLoadedGame();
+  if (!unlocked) consoleAccess.resetSequence();
+  if (openYear === null || openYear === 'consoles') {
+    const focusKey = document.activeElement?.dataset.key;
+    openYear = null;
+    renderGames(unlocked ? 'consoles' : focusKey);
+  }
+  if (currentView() === 'games') toast(unlocked ? 'Consoles unlocked for 5 minutes' : 'Consoles hidden');
+}
+setInterval(syncConsoleAccess, 1000);
+addEventListener('focus', syncConsoleAccess);
+document.addEventListener('visibilitychange', () => {
+  consoleAccess.resetSequence();
+  syncConsoleAccess();
+});
+addEventListener('blur', () => consoleAccess.resetSequence());
 function folders() {
   const map = new Map();
-  for (const g of allGames) { const k = yearKey(g); if (!map.has(k)) map.set(k, []); map.get(k).push(g); }
+  for (const g of visibleGames(allGames)) { const k = yearKey(g); if (!map.has(k)) map.set(k, []); map.get(k).push(g); }
   return [...map.entries()]
-    .sort(([a], [b]) => a === 'other' ? 1 : b === 'other' ? -1 : Number(a) - Number(b))
+    .sort(([a], [b]) => folderOrder(a) - folderOrder(b))
     .map(([key, list]) => ({ key, games: list.sort((x, y) => x.title.localeCompare(y.title)) }));
 }
 // Pictures are scaled once, to the exact pixel size of their box, and cached as
@@ -301,6 +338,7 @@ function fillThumbs(root) {
 
 async function loadGames() {
   allGames = (await api('games')).games || [];
+  renderLoadedGame();
   renderGames();
 }
 function renderGames(focusKey) {
@@ -310,23 +348,24 @@ function renderGames(focusKey) {
   const open = openYear !== null && fs.find(f => f.key === openYear);
   if (!open) {
     openYear = null;
-    $('#gamesTitle').textContent = 'SELECT CLASS YEAR';
+    $('#gamesTitle').textContent = consolesVisible ? 'SELECT CATEGORY' : 'SELECT CLASS YEAR';
     grid.innerHTML = fs.map(f => {
       const pics = f.games.filter(g => g.image).slice(0, 4);
       const n = f.games.length;
+      const noun = f.key === 'consoles' ? 'CONSOLE' : 'GAME';
       return `
       <div class="card folder" tabindex="0" data-key="${esc(f.key)}">
         <div class="art">
           ${pics.length ? `<div class="mosaic n${pics.length}">${pics.map(g => `<div><img data-src="${esc(g.image)}" data-fit="cover" alt=""></div>`).join('')}</div>` : ''}
-          <div class="yr">${esc(f.key === 'other' ? '??' : "'" + f.key.slice(2))}</div>
+          <div class="yr">${esc(f.key === 'consoles' ? 'TV' : f.key === 'other' ? '??' : "'" + f.key.slice(2))}</div>
         </div>
-        <div class="meta"><div class="title">${esc(yearName(f.key))}</div><div class="desc">${n} GAME${n === 1 ? '' : 'S'} - PRESS A</div></div>
+        <div class="meta"><div class="title">${esc(yearName(f.key))}</div><div class="desc">${n} ${noun}${n === 1 ? '' : 'S'} - PRESS A</div></div>
       </div>`;
     }).join('');
-    $$('.card', grid).forEach(c => c.addEventListener('click', () => { openYear = c.dataset.key; renderGames(); }));
+    $$('.card', grid).forEach(c => c.addEventListener('click', () => { consoleAccess.resetSequence(); openYear = c.dataset.key; renderGames(); }));
     fillThumbs(grid);
     const target = (focusKey && $$('.card', grid).find(c => c.dataset.key === focusKey)) || $('.card', grid);
-    if (target && !overlayOpen) target.focus();
+    if (target && !overlayOpen && currentView() === 'games') target.focus();
     return;
   }
   const games = open.games;
@@ -350,6 +389,7 @@ function closeFolder() {
 /* ---------------- overlay ---------------- */
 let overlayOpen = false, onBack = null;
 function openOverlay(html, buttons = [], back = null) {
+  consoleAccess.resetSequence();
   const d = $('#dialog');
   d.innerHTML = html + (buttons.length ? '<div class="actions"></div>' : '');
   const box = $('.actions', d);
@@ -367,6 +407,8 @@ let lastFocus = null;
 /* ---------------- launching a game ---------------- */
 let launching = false;
 async function launch(g) {
+  syncConsoleAccess();
+  if (isConsole(g) && !consoleAccess.isUnlocked()) { toast('Enter the code on the main screen to unlock consoles'); return; }
   if (launching) return;
   if (!g.exists) { toast('That game’s bitstream file is missing.'); return; }
   launching = true; lastFocus = document.activeElement;
@@ -420,7 +462,7 @@ async function refreshStatus(detect) {
   else if (detected && !detected.ok) setPill('#dFpga', '#tFpga', 'warn', 'FPGA <b>not responding</b> (power?)');
   else setPill('#dFpga', '#tFpga', 'warn', 'FPGA <b>cable connected</b>');
   setPill('#dDue', '#tDue', s.due ? 'ok' : 'bad', s.due ? 'Controls <b>Due online</b>' : 'Controls <b>Due not found</b>');
-  $('#pLoaded').hidden = !s.loaded; if (s.loaded) $('#tLoaded').textContent = s.loaded.title;
+  lastLoaded = s.loaded || null; renderLoadedGame();
   const v = s.version || {}; $('#ver').textContent = v.commit ? `v ${v.commit} · ${v.date}` : '';
   if (knownCommit && v.commit && v.commit !== knownCommit) { toast('Updated — reloading…'); setTimeout(() => location.reload(), 1200); }
   knownCommit = v.commit || knownCommit;
@@ -496,6 +538,10 @@ function back() {
   if (!document.activeElement?.classList.contains('tab')) closeFolder();
 }
 addEventListener('keydown', e => {
+  syncConsoleAccess();
+  if (consoleAccess.press(e.key, { mainScreen: currentView() === 'games' && openYear === null && !overlayOpen && !bt.active, repeat: e.repeat })) {
+    e.preventDefault(); syncConsoleAccess(); return;
+  }
   lamp(e, true);
   if (bt.active) { e.preventDefault(); if (!e.repeat) btKey(e); return; }
   if (e.repeat && !e.key.startsWith('Arrow')) return;
@@ -540,7 +586,7 @@ async function runChecks() {
   if (!s) { setChk('server', 'bad', 'cannot reach api.php'); checking = false; return; }
   setChk('server', 'ok', `${s.host} · v ${s.version.commit || '?'}`);
   setChk('loader', s.loader ? 'ok' : 'bad', s.loader ? s.loader : 'not found — run pi/install.sh');
-  const g = (await api('games')).games, miss = g.filter(x => !x.exists);
+  const g = visibleGames((await api('games')).games), miss = g.filter(x => !x.exists);
   setChk('games', !g.length ? 'bad' : miss.length ? 'warn' : 'ok', !g.length ? 'none found' : `${g.length} available` + (miss.length ? `, ${miss.length} file(s) missing` : ''));
   setChk('cable', s.cable ? 'ok' : 'bad', s.cable ? 'FTDI programmer seen on USB' : 'not seen — connect the Nexys PROG/UART micro-USB to the Pi');
   const d = s.detect;
@@ -554,7 +600,7 @@ async function runChecks() {
 }
 $('#bChecks').addEventListener('click', runChecks);
 $('#bProg').addEventListener('click', async () => {
-  const g = (await api('games')).games.find(x => x.exists);
+  const g = visibleGames((await api('games')).games).find(x => x.exists);
   if (!g) { setChk('prog', 'bad', 'no game bitstreams to load'); return; }
   setChk('prog', 'run', `loading ${g.title}…`);
   const r = await api('load', { name: g.file }, true);
