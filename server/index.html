@@ -285,7 +285,7 @@ function syncConsoleAccess() {
     openYear = null;
     renderGames(unlocked ? 'consoles' : focusKey);
   }
-  if (currentView() === 'games') toast(unlocked ? 'Consoles unlocked for 30 minutes' : 'Consoles hidden');
+  if (currentView() === 'games') toast(unlocked ? 'Consoles unlocked for 5 minutes' : 'Consoles hidden');
 }
 setInterval(syncConsoleAccess, 1000);
 addEventListener('focus', syncConsoleAccess);

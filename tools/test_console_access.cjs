@@ -37,9 +37,9 @@ test('held Up is not a second Up; overlapping prefixes and uppercase B/A work', 
   f.enter(['ArrowUp', ...SEQUENCE.slice(0, 8), 'B', 'A']);
   assert.equal(f.access.isUnlocked(), true);
 });
-test('deadline is fixed, survives reload, expires at 30 minutes and needs a new code', () => {
+test('deadline is fixed, survives reload, expires at 5 minutes and needs a new code', () => {
   const f = fixture(); f.enter();
-  const deadline = f.now() + DURATION;
+  const deadline = f.now() + 5 * 60 * 1000;
   f.time(deadline - 1); f.enter();
   assert.equal(f.access.deadline, deadline, 're-entering code must not extend the window');
   const reloaded = new ConsoleAccess(f.storage, f.now);

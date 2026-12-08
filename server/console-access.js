@@ -4,7 +4,7 @@
   'use strict';
   const SEQUENCE = ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown',
     'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight', 'b', 'a'];
-  const DURATION = 30 * 60 * 1000;
+  const DURATION = 5 * 60 * 1000;
   const STORAGE_KEY = 'arcade.consoleDeadline';
   class ConsoleAccess {
     constructor(storage, now = Date.now) {

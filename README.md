@@ -78,7 +78,7 @@ The menu has three tabs; **Select** moves between them.
 
 On the main **Games** screen, where the class-year folders appear, enter
 **Up, Up, Down, Down, Left, Right, Left, Right, B, A**. A **Consoles** folder
-appears beside the class years for **30 minutes**. Either player's cabinet
+appears beside the class years for **5 minutes**. Either player's cabinet
 controls work; on a keyboard use the arrow keys, `b`, then `a`. No Start press
 is required. Held-key repeats do not count as additional presses, and entering
 the code inside a folder, dialog, Test, or System does not unlock consoles.
@@ -87,7 +87,7 @@ The deadline starts at unlock. Browsing, loading, re-entering the code while
 unlocked, and reloading the page do not extend it. At expiry the folder hides;
 if it was open, the menu returns to the main category list. A suspended menu
 checks the deadline when it becomes active again. Enter the code again on the
-main screen for another 30 minutes. A new browser session starts hidden.
+main screen for another 5 minutes. A new browser session starts hidden.
 Hiding the category does not stop a console already running on the FPGA.
 This is a menu visibility feature, not access control for the local PHP API.
 
