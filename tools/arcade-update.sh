@@ -60,4 +60,7 @@ after="$(git rev-parse "origin/$BRANCH")"
 if [ "$before" = "$after" ]; then say "up to date ($(git rev-parse --short HEAD))"; finish UNCHANGED; fi
 git reset --hard --quiet "origin/$BRANCH" || finish ERROR
 say "updated ${before:0:7} -> ${after:0:7}"
+# php -S caches the scripts it has loaded, so restart it to serve new API code
+# (delayed, so a menu-triggered update can finish answering first).
+( sleep 5; sudo -n systemctl restart arcade-php ) >/dev/null 2>&1 &
 finish CHANGED
