@@ -3,7 +3,8 @@
 # from the checkout at ~/arcade):   ./pi/install.sh
 set -euo pipefail
 cd "$(dirname "$0")/.."
-sudo apt-get install -y git php-cli openfpgaloader
+# Packages (git, php, openFPGALoader, the Pi Games emulator) and ROM folders.
+sudo ./tools/arcade-setup.sh
 sudo cp pi/arcade-update.service pi/arcade-php.service pi/arcade-hdmi-mode.service /etc/systemd/system/
 sudo systemctl daemon-reload
 sudo systemctl enable arcade-update.service arcade-php.service arcade-hdmi-mode.service

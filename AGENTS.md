@@ -31,3 +31,10 @@ Hardware: Raspberry Pi 3B+ (FullPageOS kiosk, 1280×720) runs the menu and progr
 - `C1_PINS`/`C2_PINS` are listed **by physical function** because the cabinet isn't wired in the straight NES order (measured with the Test tab); the remap applies to both the keyboard and the FPGA NES output. `PI_SELECTED_LEVEL` is **LOW** to match `tools/hdmi-mode.sh`; with HIGH no keys reach the Pi.
 - Verify logic with `python3 tools/test_due_firmware.py` (host mocks only; it rewrites `design/firmware-validation.txt`) and `python3 tools/validate_design.py`.
 - Build on a laptop, not the Pi: `arduino-cli` with core `arduino:sam` and library `Keyboard`, FQBN `arduino:sam:arduino_due_x` (native USB port). Flash from the Pi, where the Due is attached: copy the `.bin`, `stty -F /dev/ttyACM0 1200`, wait 2 s, then `bossac --port=ttyACM0 -U true -i -e -w -v -b file.bin -R` (bossac ships with the `arduino:sam` core). The Due re-enumerates as a keyboard (`2341:003e`) afterwards. If no keys arrive, capture raw events from `/dev/input/event*` on the Pi before changing code.
+
+## Pi Games (emulation)
+
+- The **Pi Games** tab runs open-source and user ROMs with Mednafen (NES, Game Boy, GBA, PC Engine) on the Pi itself. `server/emulators.json` lists systems and bundled games (licenses in `server/roms/LICENSES.md`); any ROM in `~/roms/<system>/` is listed automatically. No commercial ROMs are bundled.
+- `tools/arcade-setup.sh` installs everything (mednafen, openFPGALoader, ROM folders); `arcade-update.sh` runs it after each update check as a low-priority transient unit, and `pi/install.sh` calls it. No extra daemon.
+- Key mappings live in `emulation/mednafen.settings` and are passed on every launch (arrows, `a`, `b`, Space = Select, Enter = Start). Both players are OR'd by the Due, so emulated games are effectively one-player.
+- `tools/emu-launch.sh` freezes Chromium (SIGSTOP), runs the game, and thaws it afterwards. `tools/emu-exit-watch.py` quits the game when Select + Start are held for 1 s.

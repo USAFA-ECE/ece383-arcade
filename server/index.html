@@ -34,22 +34,22 @@
   @keyframes blink { 50% { visibility: hidden; } }
 
   /* ---- header ---- */
-  header { display: flex; align-items: center; gap: 2.5rem; padding: 1.25rem 2rem; border-bottom: 4px solid var(--line); }
+  header { display: flex; align-items: center; gap: 1.5rem; padding: 1.25rem 1.5rem; border-bottom: 4px solid var(--line); }
   .logo { font-family: var(--pix); white-space: nowrap; line-height: 1; }
   .logo small { display: block; font-size: .75rem; color: var(--sel); margin-bottom: .5rem; letter-spacing: .25em; }
   .logo b { font-weight: normal; font-size: 2rem; color: var(--text); }
-  nav { display: flex; gap: 1rem; }
-  .tab { font-family: var(--pix); font-size: 1rem; text-transform: uppercase; padding: .75rem 1rem; color: var(--dim); border: 4px solid transparent; cursor: pointer; outline: none; }
+  nav { display: flex; gap: .25rem; }
+  .tab { font-family: var(--pix); font-size: .875rem; text-transform: uppercase; white-space: nowrap; padding: .75rem .75rem; color: var(--dim); border: 4px solid transparent; cursor: pointer; outline: none; }
   .tab.active { color: var(--bg); background: var(--sel); }
   .tab:focus, .tab:hover { border-color: var(--text); color: var(--text); }
   .tab.active:focus, .tab.active:hover { color: var(--bg); }
   .spacer { flex: 1; }
-  .pills { display: flex; gap: 2rem; justify-content: flex-end; }
+  .pills { display: flex; gap: 1.25rem; justify-content: flex-end; }
   .pill { display: flex; align-items: center; gap: .5rem; color: var(--dim); white-space: nowrap; font-size: 1.5rem; }
   .pill b { color: var(--text); font-weight: normal; }
   .dot { width: .75rem; height: .75rem; background: var(--dim); flex: none; }
   .dot.ok { background: var(--green); } .dot.warn { background: var(--amber); } .dot.bad { background: var(--red); } .dot.busy { background: var(--cyan); }
-  #clock { font-family: var(--pix); font-size: 1rem; color: var(--text); min-width: 5rem; text-align: right; }
+  #clock { font-family: var(--pix); font-size: 1rem; color: var(--text); min-width: 4.5rem; text-align: right; white-space: nowrap; }
 
   main { position: relative; padding: 1.5rem 2rem; overflow: hidden; }
   .view { display: none; height: 100%; }
@@ -101,16 +101,16 @@
   .padwrap { display: grid; place-items: center; gap: 1rem; align-content: start; }
   .padwrap .btns.row { width: 100%; gap: .75rem; }
   .nes { position: relative; width: 44rem; max-width: 90%; aspect-ratio: 2.6 / 1; background: #bcbcbc; border: 6px solid #7c7c7c; }
-  .nes::after { content: ""; position: absolute; left: 34%; right: 34%; top: 16%; bottom: 16%; background: #3c3c3c; }
+  .nes::after { content: ""; position: absolute; left: 36%; right: 35%; top: 14%; bottom: 14%; background: #3c3c3c; }
   .nes .k { position: absolute; z-index: 1; display: grid; place-items: center; font-family: var(--pix); color: #bcbcbc; background: #000; border: 4px solid #000; user-select: none; }
   .nes .k.on { background: var(--sel); color: var(--bg); border-color: var(--text); }
   .nes .k.target { border-color: var(--sel); animation: blink .5s steps(1) infinite; }
-  .nes .dp { width: 11%; height: 28.8%; font-size: 1rem; }
+  .nes .dp { width: 10%; height: 28%; font-size: 1rem; }
   .nes .ab { width: 12%; height: 31%; border-radius: 50%; font-size: 1.25rem; background: var(--red); border-color: #a81000; color: var(--text); }
   .nes .ab.on { background: var(--sel); color: var(--bg); }
-  .nes .sm { width: 12%; height: 9%; font-size: .5rem; background: #3c3c3c; border-color: #3c3c3c; z-index: 2; }
-  #u { left: 13.5%; top: 6%; } #l { left: 2.5%; top: 35.5%; } #r { left: 24.5%; top: 35.5%; } #d { left: 13.5%; top: 65%; }
-  #sel { left: 38%; top: 66%; } #sta { left: 53%; top: 66%; } #bb { left: 68%; top: 38%; } #aa { left: 83%; top: 38%; }
+  .nes .sm { width: 12%; height: 11%; font-size: .625rem; background: #3c3c3c; border-color: #3c3c3c; z-index: 2; }
+  #u { left: 12.5%; top: 7%; } #l { left: 2.5%; top: 35%; } #r { left: 22.5%; top: 35%; } #d { left: 12.5%; top: 63%; }
+  #sel { left: 38%; top: 66%; } #sta { left: 52%; top: 66%; } #bb { left: 69%; top: 36%; } #aa { left: 83%; top: 36%; }
   .tcols { grid-template-columns: 1fr 1.1fr; }
   .btns.row { grid-template-columns: repeat(3, 1fr); }
   .btns.row .btn { text-align: center; }
@@ -153,14 +153,13 @@
 <header>
   <div class="logo"><small>ECE 383</small><b>ARCADE</b></div>
   <nav id="tabs">
-    <div class="tab active" data-view="games" tabindex="0">Games</div>
+    <div class="tab active" data-view="games" tabindex="0">FPGA Games</div>
+    <div class="tab" data-view="pi" tabindex="0">Pi Games</div>
     <div class="tab" data-view="controls" tabindex="0">Test</div>
     <div class="tab" data-view="system" tabindex="0">System</div>
   </nav>
   <div class="spacer"></div>
   <div class="pills">
-    <div class="pill"><span class="dot" id="dFpga"></span><span id="tFpga">FPGA …</span></div>
-    <div class="pill"><span class="dot" id="dDue"></span><span id="tDue">Controls …</span></div>
     <div class="pill" id="pLoaded" hidden><span class="dot ok"></span><span>Loaded: <b id="tLoaded"></b></span></div>
   </div>
   <div id="clock"></div>
@@ -170,6 +169,11 @@
   <section class="view active" id="v-games">
     <h2 id="gamesTitle">Choose a class year</h2>
     <div class="grid" id="grid"></div>
+  </section>
+
+  <section class="view" id="v-pi">
+    <h2 id="piTitle">SELECT SYSTEM</h2>
+    <div class="grid" id="piGrid"></div>
   </section>
 
   <section class="view" id="v-controls">
@@ -248,6 +252,7 @@ function showView(name) {
   $$('.view').forEach(v => v.classList.toggle('active', v.id === 'v-' + name));
   $$('.tab').forEach(t => t.classList.toggle('active', t.dataset.view === name));
   if (name === 'system') refreshStatus(false);
+  if (name === 'pi') loadPi();
   if (name === 'controls') runChecks();
   else if (bt.active) stopButtonTest('cancelled');
 }
@@ -387,6 +392,83 @@ function closeFolder() {
   const k = openYear; openYear = null; renderGames(k); return true;
 }
 
+/* ---------------- Pi games (emulators) ---------------- */
+// Same folder -> game flow as the FPGA games. One folder per system. A game runs
+// on the Pi itself (tools/emu-launch.sh): the menu is frozen and hidden while it
+// plays, and holding SELECT + START quits and brings the menu back.
+let piData = null, piOpen = null, blockKeysUntil = 0;
+async function loadPi() {
+  try { piData = await api('emulators'); } catch { piData = null; }
+  renderPi();
+}
+function renderPi(focusKey) {
+  const grid = $('#piGrid');
+  if (!piData) { $('#piTitle').textContent = 'PI GAMES'; grid.innerHTML = '<div class="empty">Could not reach the menu server.</div>'; return; }
+  if (!piData.installed) { $('#piTitle').textContent = 'PI GAMES'; grid.innerHTML = '<div class="empty">The emulator is still installing itself.<br>Check back in a few minutes.</div>'; return; }
+  const systems = piData.systems || [];
+  if (!systems.length) { $('#piTitle').textContent = 'PI GAMES'; grid.innerHTML = '<div class="empty">No games found. Put ROMs in ~/roms/&lt;system&gt;/ on the Pi.</div>'; return; }
+  const open = piOpen !== null && systems.find(x => x.key === piOpen);
+  if (!open) {
+    piOpen = null;
+    $('#piTitle').textContent = 'SELECT SYSTEM';
+    grid.innerHTML = systems.map(x => {
+      const pics = x.games.filter(g => g.image).slice(0, 4), n = x.games.length;
+      return `
+      <div class="card folder" tabindex="0" data-key="${esc(x.key)}">
+        <div class="art">
+          ${pics.length ? `<div class="mosaic n${pics.length}">${pics.map(g => `<div><img data-src="${esc(g.image)}" data-fit="cover" alt=""></div>`).join('')}</div>` : ''}
+          <div class="yr">${esc(x.tag)}</div>
+        </div>
+        <div class="meta"><div class="title">${esc(x.name)}</div><div class="desc">${n} GAME${n === 1 ? '' : 'S'} - PRESS A</div></div>
+      </div>`;
+    }).join('');
+    $$('.card', grid).forEach(c => c.addEventListener('click', () => { piOpen = c.dataset.key; renderPi(); }));
+    fillThumbs(grid);
+    const target = (focusKey && $$('.card', grid).find(c => c.dataset.key === focusKey)) || $('.card', grid);
+    if (target && !overlayOpen && currentView() === 'pi') target.focus();
+    return;
+  }
+  $('#piTitle').innerHTML = `${esc(open.name)}<span id="crumb"><kbd>B</kbd> Back</span>`;
+  grid.innerHTML = open.games.map((g, i) => `
+    <div class="card" tabindex="0" data-i="${i}">
+      <div class="art">${g.image ? `<img data-src="${esc(g.image)}" data-fit="contain" alt="">` : `<div class="ph">${esc(g.title[0])}</div>`}</div>
+      <div class="meta"><div class="title">${esc(g.title)}</div><div class="desc">${esc(g.desc || 'PRESS A TO PLAY')}</div></div>
+    </div>`).join('');
+  $$('.card', grid).forEach(c => c.addEventListener('click', () => piConfirm(open.games[c.dataset.i])));
+  fillThumbs(grid);
+  const first = $('.card', grid); if (first && !overlayOpen) first.focus();
+}
+function closePiFolder() { const k = piOpen; piOpen = null; renderPi(k); }
+
+function piConfirm(g) {
+  lastFocus = document.activeElement;
+  openOverlay(`<div class="big ok-c">${esc(g.title)}</div>
+    <p>To quit the game and come back to this menu,<br><b>hold SELECT and START together for 1 second</b>.</p>`,
+    [{ label: 'OK', fn: () => piPlay(g), cls: 'first' }], closeOverlay);
+}
+let piPoll = null;
+async function piPlay(g) {
+  openOverlay(`<div class="big ok-c">PLAYING</div><h1>${esc(g.title)}</h1>
+    <p>Hold <b>SELECT + START</b> for 1 second to quit.</p>`, [], null);
+  let r; try { r = await api('emu_launch', { id: g.id }, true); } catch { r = { ok: false, error: 'Could not reach the menu server.' }; }
+  if (!r.ok) {
+    openOverlay(`<div class="big bad-c">ERROR</div><h1>${esc(g.title)}</h1><p>${esc(r.error || 'The game did not start.')}</p>`,
+      [{ label: 'OK', fn: closeOverlay, cls: 'first' }], closeOverlay);
+    return;
+  }
+  // The menu is frozen while the game runs; the first poll after it thaws sees the game has ended.
+  clearInterval(piPoll);
+  piPoll = setInterval(async () => {
+    let st; try { st = await api('emu_status'); } catch { return; }
+    if (st.running) return;
+    clearInterval(piPoll); piPoll = null;
+    blockKeysUntil = Date.now() + 800;        // ignore the buttons still held from quitting
+    closeOverlay();
+    if (st.lastExit && st.lastSeconds < 5) toast('That game could not start.');
+    refreshStatus(false);
+  }, 1000);
+}
+
 /* ---------------- overlay ---------------- */
 let overlayOpen = false, onBack = null;
 function openOverlay(html, buttons = [], back = null) {
@@ -451,17 +533,10 @@ async function launch(g) {
 /* ---------------- status ---------------- */
 let knownCommit = null;
 function fmtUp(s) { const d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60); return (d ? d + 'd ' : '') + (h ? h + 'h ' : '') + m + 'm'; }
-function setPill(dot, txt, cls, text) { $(dot).className = 'dot ' + cls; $(txt).innerHTML = text; }
 let detected = null;
 async function refreshStatus(detect) {
-  let s; try { s = await api('status', detect ? { detect: 1 } : {}); } catch { setPill('#dFpga', '#tFpga', 'bad', 'Menu server offline'); return null; }
+  let s; try { s = await api('status', detect ? { detect: 1 } : {}); } catch { return null; }
   if (s.detect && !s.detect.busy) detected = s.detect;
-  if (s.busy) setPill('#dFpga', '#tFpga', 'busy', 'FPGA <b>programming…</b>');
-  else if (!s.cable) setPill('#dFpga', '#tFpga', 'bad', 'FPGA <b>no JTAG cable</b>');
-  else if (detected && detected.ok) setPill('#dFpga', '#tFpga', 'ok', `FPGA <b>${esc(detected.model || 'detected')}</b>`);
-  else if (detected && !detected.ok) setPill('#dFpga', '#tFpga', 'warn', 'FPGA <b>not responding</b> (power?)');
-  else setPill('#dFpga', '#tFpga', 'warn', 'FPGA <b>cable connected</b>');
-  setPill('#dDue', '#tDue', s.due ? 'ok' : 'bad', s.due ? 'Controls <b>Due online</b>' : 'Controls <b>Due not found</b>');
   lastLoaded = s.loaded || null; renderLoadedGame();
   const v = s.version || {}; $('#ver').textContent = v.commit ? `v ${v.commit} · ${v.date}` : '';
   if (knownCommit && v.commit && v.commit !== knownCommit) { toast('Updated — reloading…'); setTimeout(() => location.reload(), 1200); }
@@ -532,12 +607,14 @@ function move(dir) {
 }
 function back() {
   if (overlayOpen) { if (onBack) onBack(); return; }
+  if (currentView() === 'pi' && piOpen !== null && !document.activeElement?.classList.contains('tab')) { closePiFolder(); return; }
   if (currentView() !== 'games') { showView('games'); $('.card')?.focus(); return; }
   // In a class-year folder, B goes back to the folder list, unless focus is up
   // on the tabs. (In the folder list there is nowhere further back to go.)
   if (!document.activeElement?.classList.contains('tab')) closeFolder();
 }
 addEventListener('keydown', e => {
+  if (Date.now() < blockKeysUntil) { e.preventDefault(); return; }
   syncConsoleAccess();
   if (consoleAccess.press(e.key, { mainScreen: currentView() === 'games' && openYear === null && !overlayOpen && !bt.active, repeat: e.repeat })) {
     e.preventDefault(); syncConsoleAccess(); return;
