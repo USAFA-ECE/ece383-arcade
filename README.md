@@ -108,6 +108,8 @@ Super Mario World ROM running on the Nexys Video. Onboard D-pad buttons work;
 Center is A/B/Start/Select for SW1:SW0 = 00/01/10/11. At `10`, briefly press
 Center+Up to open the ROM menu, then use `00` and Center to select.
 
+The NES package is based on [NEStang v0.12](https://github.com/nand2mario/nestang/tree/869140ca36953e6f0395de357a86c90823f84585) (GPL-3.0), reusing the SNES port's Nexys Video board interfaces. Its [corresponding source and rebuild instructions](https://github.com/jimmitt/ece383-arcade/tree/9b6df877bda766150d14ad949ccd632472c1cd3a) include the embedded menu firmware and original NES diagnostic. Put user-supplied `.nes` files in the SD card's `NES` folder. Press Select+Start to open the menu; onboard controls match SNES above. The loader accepts PRG up to 2 MiB and CHR up to 1 MiB. FDS and persistent saves are not supported; broad mapper compatibility and audio fidelity remain unverified. No commercial ROM is included.
+
 Run the unlock/deadline regression tests with `node --test tools/test_console_access.cjs`.
 
 The menu uses a retro pixel style with two bundled open-license fonts (`server/fonts/`), so it needs no internet connection. It is tuned for the Pi 3B+ at the cabinet's 1280×720 screen mode: pictures are scaled once in the browser to their on-screen size, and the style avoids blur, gradients and transparency on content. JPEG and PNG covers both work; art at 800×600 (4:3) fits the cards best. The menu reloads itself within about 15 seconds when the checkout's version changes.
