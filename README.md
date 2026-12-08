@@ -74,11 +74,45 @@ The menu has three tabs; **Select** moves between them.
 - **Test** checks the USB devices, FPGA and update status, and has a guided button test for both players.
 - **System** shows the Pi's address and status, checks for updates, re-detects the FPGA, and reboots or shuts down the Pi.
 
+#### Hidden Consoles category
+
+On the main **Games** screen, where the class-year folders appear, enter
+**Up, Up, Down, Down, Left, Right, Left, Right, B, A**. A **Consoles** folder
+appears beside the class years for **30 minutes**. Either player's cabinet
+controls work; on a keyboard use the arrow keys, `b`, then `a`. No Start press
+is required. Held-key repeats do not count as additional presses, and entering
+the code inside a folder, dialog, Test, or System does not unlock consoles.
+
+The deadline starts at unlock. Browsing, loading, re-entering the code while
+unlocked, and reloading the page do not extend it. At expiry the folder hides;
+if it was open, the menu returns to the main category list. A suspended menu
+checks the deadline when it becomes active again. Enter the code again on the
+main screen for another 30 minutes. A new browser session starts hidden.
+Hiding the category does not stop a console already running on the FPGA.
+This is a menu visibility feature, not access control for the local PHP API.
+
+Console membership is explicit in `server/consoles.json`: add a console's exact
+bitstream basename there as well as its usual four-column CSV entry. Console
+entries never fall into **Other** or a class-year folder while hidden. Student
+projects such as the fixed-game Game Boy submission retain their class-year
+folders unless explicitly listed as consoles.
+
+The SNES package is based on [SNESTang v0.9](https://github.com/nand2mario/snestang/tree/58bb70aba31eb3055aceba910dc1d5c407da853b) (GPL-3.0). Its [corresponding Nexys Video source and rebuild instructions](https://github.com/jimmitt/ece383-arcade/tree/1a8c83b646c19fb54d7a7a80729d8afa79bcc64f) are pinned to the packaged build. It includes its menu firmware and an original hardware diagnostic.
+Put user-supplied `.sfc`/`.smc` ROMs in an SD card's `SNES` folder and select them
+from its menu. Standard cartridges up to 8 MiB are supported; enhancement chips
+such as Super FX and SA-1 are disabled, so Yoshi's Island is not supported.
+No commercial ROMs are included. The cover is a capture from a user-supplied
+Super Mario World ROM running on the Nexys Video. Onboard D-pad buttons work;
+Center is A/B/Start/Select for SW1:SW0 = 00/01/10/11. At `10`, briefly press
+Center+Up to open the ROM menu, then use `00` and Center to select.
+
+Run the unlock/deadline regression tests with `node --test tools/test_console_access.cjs`.
+
 The menu uses a retro pixel style with two bundled open-license fonts (`server/fonts/`), so it needs no internet connection. It is tuned for the Pi 3B+ at the cabinet's 1280×720 screen mode: pictures are scaled once in the browser to their on-screen size, and the style avoids blur, gradients and transparency on content. JPEG and PNG covers both work; art at 800×600 (4:3) fits the cards best. The menu reloads itself within about 15 seconds when the checkout's version changes.
 
 #### Which class-year folder a game goes in
 
-The folder comes only from the **bitstream's file name**. The CSV title, description and picture don't affect it.
+Except for explicit entries in `server/consoles.json`, the folder comes only from the **bitstream's file name**. The CSV title, description and picture don't affect it.
 
 - The name must **start** with `C` or `c` followed by **exactly two digits**, the class year. `C25` means Class of 2025.
 - Anything can follow the two digits. The standard name is `C[class year][First][Last]_[Game].bit`, the format the packaging skill produces.
