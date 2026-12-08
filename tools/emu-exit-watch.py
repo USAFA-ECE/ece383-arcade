@@ -11,7 +11,7 @@ import os, select, signal, struct, sys, time
 
 KEY_ENTER, KEY_SPACE = 28, 57
 pid = int(sys.argv[1])
-hold = float(sys.argv[2]) if len(sys.argv) > 2 else 1.0
+hold = float(sys.argv[2]) if len(sys.argv) > 2 else 0.6
 fmt = 'llHHi'                       # struct input_event for this machine
 size = struct.calcsize(fmt)
 
@@ -38,7 +38,7 @@ def alive():
     except OSError:
         return False
 
-down, since = set(), None
+down, since, lost = set(), None, None
 
 def poll(timeout):
     """Read pending key events into `down`."""
@@ -54,10 +54,12 @@ def poll(timeout):
                 (down.add if value else down.discard)(code)
 
 while alive():
-    poll(0.25)
+    poll(0.1)
+    now = time.time()
     if {KEY_ENTER, KEY_SPACE} <= down:
-        since = since or time.time()
-        if time.time() - since >= hold:
+        since = since or now
+        lost = None
+        if now - since >= hold:
             os.kill(pid, signal.SIGTERM)
             for _ in range(30):                     # up to 3 s to exit cleanly
                 if not alive():
@@ -72,4 +74,8 @@ while alive():
                 poll(0.1)
             break
     else:
-        since = None
+        # Contact bounce on the buttons can drop one key for a moment; only restart
+        # the count if the combination stays broken for 0.2 s.
+        lost = lost or now
+        if now - lost > 0.2:
+            since = None

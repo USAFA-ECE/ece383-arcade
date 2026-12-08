@@ -39,7 +39,7 @@ pkill -STOP -x chromium 2>/dev/null
 start=$(date +%s)
 if [ $native = 1 ]; then "$ROM" > /tmp/arcade-emu.log 2>&1 & else "$EMU" "${args[@]}" "$ROM" > /tmp/arcade-emu.log 2>&1 & fi
 mp=$!
-python3 "$ROOT/tools/emu-exit-watch.py" "$mp" 1.0 &
+python3 "$ROOT/tools/emu-exit-watch.py" "$mp" 0.6 &
 wp=$!
 [ $native = 1 ] || ( sleep 3; xdotool search --onlyvisible --class mednafen windowfocus 2>/dev/null ) &
 wait "$mp"; code=$?
