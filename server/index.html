@@ -98,7 +98,8 @@
   .btn:focus::before { content: "▶ "; }
 
   /* ---- controller test (NES-style pad) ---- */
-  .padwrap { display: grid; place-items: center; gap: 2rem; }
+  .padwrap { display: grid; place-items: center; gap: 1rem; align-content: start; }
+  .padwrap .btns.row { width: 100%; gap: .75rem; }
   .nes { position: relative; width: 44rem; max-width: 90%; aspect-ratio: 2.6 / 1; background: #bcbcbc; border: 6px solid #7c7c7c; }
   .nes::after { content: ""; position: absolute; left: 34%; right: 34%; top: 16%; bottom: 16%; background: #3c3c3c; }
   .nes .k { position: absolute; z-index: 1; display: grid; place-items: center; font-family: var(--pix); color: #bcbcbc; background: #000; border: 4px solid #000; user-select: none; }
@@ -176,11 +177,6 @@
     <div class="cols tcols">
       <div>
         <div class="panel"><ul id="checks"></ul></div>
-        <div class="btns row" style="margin-top:1.2rem">
-          <div class="btn primary" tabindex="0" id="bButtons"><div>Test buttons<small>Both players, one button at a time</small></div></div>
-          <div class="btn" tabindex="0" id="bChecks"><div>Re-run checks<small>USB, FPGA, update</small></div></div>
-          <div class="btn" tabindex="0" id="bProg"><div>Test FPGA programming<small>Loads the first game</small></div></div>
-        </div>
       </div>
       <div class="padwrap">
         <div class="nes">
@@ -190,6 +186,11 @@
         </div>
         <div id="prompt">Press any button to see it light up.</div>
         <div class="hint">Both players send the same keys to the Pi (arrows, <kbd>a</kbd> <kbd>b</kbd>, Select = <kbd>Space</kbd>, Start = <kbd>Enter</kbd>), so the Pi can’t tell them apart: the button test asks for Player 1, then Player 2.</div>
+        <div class="btns row">
+          <div class="btn primary" tabindex="0" id="bButtons"><div>Test buttons<small>Both players, one button at a time</small></div></div>
+          <div class="btn" tabindex="0" id="bChecks"><div>Re-run checks<small>USB, FPGA, update</small></div></div>
+          <div class="btn" tabindex="0" id="bProg"><div>Test FPGA programming<small>Loads the first game</small></div></div>
+        </div>
       </div>
     </div>
   </section>

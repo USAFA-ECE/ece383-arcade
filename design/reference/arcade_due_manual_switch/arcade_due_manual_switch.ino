@@ -4,15 +4,19 @@
 // Snapshot: 40c9750e68a3fcec678eb5b699f36182dd5195eb (2026-10-14).
 // Native USB -> Pi. Silver button switches HDMI directly; D9 is unused.
 // Confirm status polarity and NES ISR timing on the actual hardware.
-const uint8_t C1_PINS[8] = {22,23,24,25,26,27,28,29};
-const uint8_t C2_PINS[8] = {30,31,32,33,34,35,36,37};
 // NES order for BOTH arrays: A B Select Start Up Down Left Right.
+// Entry i is the Due pin of the control that is PHYSICALLY that function on the
+// cabinet. Measured with the kiosk Test tab (2026-12-02): P1 Left/Right are
+// swapped; P2 Up/Down/Left/Right and Select/Start are wired in a different order.
+const uint8_t C1_PINS[8] = {22,23,24,25,26,27,29,28};
+const uint8_t C2_PINS[8] = {30,31,33,32,36,37,35,34};
 const uint8_t EMU1_LATCH=2, EMU1_CLOCK=3, EMU1_DATA=4;
 const uint8_t EMU2_LATCH=5, EMU2_CLOCK=6, EMU2_DATA=7;
 const uint8_t MODE_PIN=8;
-// Default agrees with upstream MODE_PIN: HIGH = Pi selected.
-// Set LOW if the measured switch status is HIGH for the FPGA instead.
-const uint8_t PI_SELECTED_LEVEL=HIGH;
+// The Pi's tools/hdmi-mode.sh drives GPIO17 -> D8 LOW while the Pi is on screen
+// (its default; ARCADE_PI_LEVEL=high inverts it). Confirmed on the cabinet
+// 2026-12-04: with HIGH here, no keys reached the Pi.
+const uint8_t PI_SELECTED_LEVEL=LOW;
 const uint8_t MODE_STABLE_TICKS=20; // 20 consecutive samples at 1 kHz
 const uint8_t DEB_MAX=8;
 volatile bool routingReady=false, piSelected=false;

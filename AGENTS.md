@@ -9,3 +9,25 @@ The workflow downloads the final project's Vivado/Vitis sources, verifies cabine
 After preparing the package and proposed catalog changes, ask whether the user wants a pull request, as specified in the skill. If submission is already authorized, proceed without asking again. Submit through the contributor's fork and a topic branch, with only the bitstream, optional matching cover, and modified listing CSV. Put provenance and validation evidence in the PR description. Leave the CSV picture field empty when no cover is available. Leave merging and cabinet deployment to maintainers unless separately requested.
 
 Apply this workflow to game packaging and submission tasks, not unrelated repository work. Keep detailed workflow changes in `skills/arcade-package/SKILL.md` and its references so both agent entry points use the same instructions.
+
+# Working on the cabinet (Pi, kiosk menu, Due firmware)
+
+Hardware: Raspberry Pi 3B+ (FullPageOS kiosk, 1280×720) runs the menu and programs a Nexys Video FPGA over USB-JTAG; an Arduino Due reads both players' controls and sends them as USB keyboard keys to the Pi or as NES streams to the FPGA. See `README.md` for wiring and `design/` for the Fritzing files. Do not put passwords or other credentials in this repository.
+
+## How the Pi runs this repo
+
+- The Pi's checkout is `~/arcade`. `arcade-update` (`tools/arcade-update.sh`) hard-resets it to `origin/main` at every boot and from the menu's **System → Check for updates**. **Commit and push changes; never hand-edit tracked files on the Pi.** Untracked files survive, but a later upstream file at the same path overwrites them silently.
+- `arcade-php` serves `server/` on `127.0.0.1:8000` (menu `server/index.html`, JSON API `server/api.php`); `arcade-hdmi-mode` drives GPIO17 → Due D8 from the HDMI state. Unit files are in `pi/`; `pi/install.sh` provisions a fresh Pi.
+- Reach the Pi by SSH at the IP shown on the menu's **System** tab (the hostname doesn't resolve). The laptop must be on the Pi's subnet; it silently loses the route when Wi-Fi switches networks. Don't use `pkill -f <pattern>` over SSH (it kills your own shell), and keep work on the Pi light (compile elsewhere): it has browned out and dropped off the network before.
+
+## Menu (`server/index.html`)
+
+- Single file, pixel/terminal style, built for **1280×720**. Every tab must fit that screen without scrolling (Test tab included, even with long failure messages) and be fully operable with the controller keys: arrows move, A/Enter selects, B goes back, Select/Space changes tab.
+- To check layout, screenshot at 1280×720 with headless Chrome against a local static server proxying `api.php` to the Pi (SSH tunnel to its loopback port; the API only accepts a `localhost`/`127.0.0.1` Host).
+- `node --test tools/test_console_access.cjs` covers the console-unlock logic.
+
+## Due firmware (`design/reference/arcade_due_manual_switch/`)
+
+- `C1_PINS`/`C2_PINS` are listed **by physical function** because the cabinet isn't wired in the straight NES order (measured with the Test tab); the remap applies to both the keyboard and the FPGA NES output. `PI_SELECTED_LEVEL` is **LOW** to match `tools/hdmi-mode.sh`; with HIGH no keys reach the Pi.
+- Verify logic with `python3 tools/test_due_firmware.py` (host mocks only; it rewrites `design/firmware-validation.txt`) and `python3 tools/validate_design.py`.
+- Build on a laptop, not the Pi: `arduino-cli` with core `arduino:sam` and library `Keyboard`, FQBN `arduino:sam:arduino_due_x` (native USB port). Flash from the Pi, where the Due is attached: copy the `.bin`, `stty -F /dev/ttyACM0 1200`, wait 2 s, then `bossac --port=ttyACM0 -U true -i -e -w -v -b file.bin -R` (bossac ships with the `arduino:sam` core). The Due re-enumerates as a keyboard (`2341:003e`) afterwards. If no keys arrive, capture raw events from `/dev/input/event*` on the Pi before changing code.

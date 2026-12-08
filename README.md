@@ -36,7 +36,9 @@ Use the manual-switch sketch for the wiring shown here. Its project folder can b
 
 Both use button order **A, B, Select, Start, Up, Down, Left, Right**, on D22-D29 for Player 1 and D30-D37 for Player 2. Every player switch connects to GND and uses an internal pull-up. NES latch/clock/data pins are D2/D3/D4 and D5/D6/D7. The revised wiring adds two 10 kohm data pull-ups to FPGA JA6 3.3 V for open-drain NES output.
 
-The manual-switch sketch defaults to **D8 HIGH = Pi selected**, the opposite of the cabinet's current GPIO17 signal. To use it with the Pi driving D8, set `PI_SELECTED_LEVEL` to LOW, or start the Pi service with `ARCADE_PI_LEVEL=high`. It releases both destinations during status transitions. Both players can navigate the Pi with arrows, `a`, `b`, Enter and Space; they remain independent NES controllers in FPGA mode.
+> **Pins are remapped in firmware.** The cabinet's controls are not wired in the NES order above, so `C1_PINS`/`C2_PINS` in the manual-switch sketch list the pin of each control *by its physical function*. Measured with the kiosk **Test** tab (2026-12-02): Player 1 Left/Right are swapped (`{22,23,24,25,26,27,29,28}`), and Player 2 has Up/Down/Left/Right and Select/Start in a different order (`{30,31,33,32,36,37,35,34}`). The remap applies to both the Pi keyboard output and the NES output to the FPGA. The wiring tables in `design/` still show the straight D22-D37 order. `tools/test_due_firmware.py` asserts that original order, so it fails until updated.
+
+The manual-switch sketch now sets **`PI_SELECTED_LEVEL` to LOW**: the Pi service drives D8 from GPIO17, and the cabinet measured LOW while the display is on the Pi (with the old HIGH default no keys reached the Pi). If you drive D8 the other way, for example by starting the Pi service with `ARCADE_PI_LEVEL=high`, set it back to HIGH. It releases both destinations during status transitions. Both players can navigate the Pi with arrows, `a`, `b`, Enter and Space; they remain independent NES controllers in FPGA mode.
 
 ## Pi software and hardware checks
 
