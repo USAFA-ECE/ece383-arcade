@@ -22,7 +22,7 @@ except OSError:
     blocks = []
 for b in blocks:
     handlers = next((l for l in b.splitlines() if l.startswith('H: Handlers=')), '')
-    if ' kbd' not in handlers:
+    if 'kbd' not in handlers.replace('Handlers=', '').split():
         continue
     for tok in handlers.split():
         if tok.startswith('event'):

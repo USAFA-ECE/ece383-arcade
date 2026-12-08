@@ -34,22 +34,22 @@
   @keyframes blink { 50% { visibility: hidden; } }
 
   /* ---- header ---- */
-  header { display: flex; align-items: center; gap: 2.5rem; padding: 1.25rem 2rem; border-bottom: 4px solid var(--line); }
+  header { display: flex; align-items: center; gap: 1.5rem; padding: 1.25rem 1.5rem; border-bottom: 4px solid var(--line); }
   .logo { font-family: var(--pix); white-space: nowrap; line-height: 1; }
   .logo small { display: block; font-size: .75rem; color: var(--sel); margin-bottom: .5rem; letter-spacing: .25em; }
   .logo b { font-weight: normal; font-size: 2rem; color: var(--text); }
-  nav { display: flex; gap: 1rem; }
-  .tab { font-family: var(--pix); font-size: 1rem; text-transform: uppercase; padding: .75rem 1rem; color: var(--dim); border: 4px solid transparent; cursor: pointer; outline: none; }
+  nav { display: flex; gap: .25rem; }
+  .tab { font-family: var(--pix); font-size: .875rem; text-transform: uppercase; white-space: nowrap; padding: .75rem .75rem; color: var(--dim); border: 4px solid transparent; cursor: pointer; outline: none; }
   .tab.active { color: var(--bg); background: var(--sel); }
   .tab:focus, .tab:hover { border-color: var(--text); color: var(--text); }
   .tab.active:focus, .tab.active:hover { color: var(--bg); }
   .spacer { flex: 1; }
-  .pills { display: flex; gap: 2rem; justify-content: flex-end; }
+  .pills { display: flex; gap: 1.25rem; justify-content: flex-end; }
   .pill { display: flex; align-items: center; gap: .5rem; color: var(--dim); white-space: nowrap; font-size: 1.5rem; }
   .pill b { color: var(--text); font-weight: normal; }
   .dot { width: .75rem; height: .75rem; background: var(--dim); flex: none; }
   .dot.ok { background: var(--green); } .dot.warn { background: var(--amber); } .dot.bad { background: var(--red); } .dot.busy { background: var(--cyan); }
-  #clock { font-family: var(--pix); font-size: 1rem; color: var(--text); min-width: 5rem; text-align: right; }
+  #clock { font-family: var(--pix); font-size: 1rem; color: var(--text); min-width: 4.5rem; text-align: right; white-space: nowrap; }
 
   main { position: relative; padding: 1.5rem 2rem; overflow: hidden; }
   .view { display: none; height: 100%; }
@@ -101,16 +101,16 @@
   .padwrap { display: grid; place-items: center; gap: 1rem; align-content: start; }
   .padwrap .btns.row { width: 100%; gap: .75rem; }
   .nes { position: relative; width: 44rem; max-width: 90%; aspect-ratio: 2.6 / 1; background: #bcbcbc; border: 6px solid #7c7c7c; }
-  .nes::after { content: ""; position: absolute; left: 34%; right: 34%; top: 16%; bottom: 16%; background: #3c3c3c; }
+  .nes::after { content: ""; position: absolute; left: 36%; right: 35%; top: 14%; bottom: 14%; background: #3c3c3c; }
   .nes .k { position: absolute; z-index: 1; display: grid; place-items: center; font-family: var(--pix); color: #bcbcbc; background: #000; border: 4px solid #000; user-select: none; }
   .nes .k.on { background: var(--sel); color: var(--bg); border-color: var(--text); }
   .nes .k.target { border-color: var(--sel); animation: blink .5s steps(1) infinite; }
-  .nes .dp { width: 11%; height: 28.8%; font-size: 1rem; }
+  .nes .dp { width: 10%; height: 28%; font-size: 1rem; }
   .nes .ab { width: 12%; height: 31%; border-radius: 50%; font-size: 1.25rem; background: var(--red); border-color: #a81000; color: var(--text); }
   .nes .ab.on { background: var(--sel); color: var(--bg); }
-  .nes .sm { width: 12%; height: 9%; font-size: .5rem; background: #3c3c3c; border-color: #3c3c3c; z-index: 2; }
-  #u { left: 13.5%; top: 6%; } #l { left: 2.5%; top: 35.5%; } #r { left: 24.5%; top: 35.5%; } #d { left: 13.5%; top: 65%; }
-  #sel { left: 38%; top: 66%; } #sta { left: 53%; top: 66%; } #bb { left: 68%; top: 38%; } #aa { left: 83%; top: 38%; }
+  .nes .sm { width: 12%; height: 11%; font-size: .625rem; background: #3c3c3c; border-color: #3c3c3c; z-index: 2; }
+  #u { left: 12.5%; top: 7%; } #l { left: 2.5%; top: 35%; } #r { left: 22.5%; top: 35%; } #d { left: 12.5%; top: 63%; }
+  #sel { left: 38%; top: 66%; } #sta { left: 52%; top: 66%; } #bb { left: 69%; top: 36%; } #aa { left: 83%; top: 36%; }
   .tcols { grid-template-columns: 1fr 1.1fr; }
   .btns.row { grid-template-columns: repeat(3, 1fr); }
   .btns.row .btn { text-align: center; }
@@ -160,8 +160,6 @@
   </nav>
   <div class="spacer"></div>
   <div class="pills">
-    <div class="pill"><span class="dot" id="dFpga"></span><span id="tFpga">FPGA …</span></div>
-    <div class="pill"><span class="dot" id="dDue"></span><span id="tDue">Controls …</span></div>
     <div class="pill" id="pLoaded" hidden><span class="dot ok"></span><span>Loaded: <b id="tLoaded"></b></span></div>
   </div>
   <div id="clock"></div>
@@ -535,17 +533,10 @@ async function launch(g) {
 /* ---------------- status ---------------- */
 let knownCommit = null;
 function fmtUp(s) { const d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60); return (d ? d + 'd ' : '') + (h ? h + 'h ' : '') + m + 'm'; }
-function setPill(dot, txt, cls, text) { $(dot).className = 'dot ' + cls; $(txt).innerHTML = text; }
 let detected = null;
 async function refreshStatus(detect) {
-  let s; try { s = await api('status', detect ? { detect: 1 } : {}); } catch { setPill('#dFpga', '#tFpga', 'bad', 'Menu server offline'); return null; }
+  let s; try { s = await api('status', detect ? { detect: 1 } : {}); } catch { return null; }
   if (s.detect && !s.detect.busy) detected = s.detect;
-  if (s.busy) setPill('#dFpga', '#tFpga', 'busy', 'FPGA <b>programming…</b>');
-  else if (!s.cable) setPill('#dFpga', '#tFpga', 'bad', 'FPGA <b>no JTAG cable</b>');
-  else if (detected && detected.ok) setPill('#dFpga', '#tFpga', 'ok', `FPGA <b>${esc(detected.model || 'detected')}</b>`);
-  else if (detected && !detected.ok) setPill('#dFpga', '#tFpga', 'warn', 'FPGA <b>not responding</b> (power?)');
-  else setPill('#dFpga', '#tFpga', 'warn', 'FPGA <b>cable connected</b>');
-  setPill('#dDue', '#tDue', s.due ? 'ok' : 'bad', s.due ? 'Controls <b>Due online</b>' : 'Controls <b>Due not found</b>');
   lastLoaded = s.loaded || null; renderLoadedGame();
   const v = s.version || {}; $('#ver').textContent = v.commit ? `v ${v.commit} · ${v.date}` : '';
   if (knownCommit && v.commit && v.commit !== knownCommit) { toast('Updated — reloading…'); setTimeout(() => location.reload(), 1200); }
