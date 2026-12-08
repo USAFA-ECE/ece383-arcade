@@ -437,9 +437,8 @@ async function launch(g) {
     refreshStatus(false);
   } else if (r.ok) {
     openOverlay(`<div class="big ok-c">READY!</div><h1>${esc(g.title)}</h1>
-      <p>Press the <b>silver HDMI button</b> on the cabinet to switch the display to the FPGA.<br>Both controllers now play the game.</p>
-      <p>Programmed in ${r.seconds}s</p>`,
-      [{ label: 'Back to menu', fn: closeOverlay, cls: 'first' }, { label: 'Reload game', fn: () => { closeOverlay(); launch(g); } }], closeOverlay);
+      <p>Press the <b>silver HDMI button</b> to switch the display to the arcade.</p>`,
+      [{ label: 'OK', fn: closeOverlay, cls: 'first' }], closeOverlay);
     refreshStatus(false);
   } else {
     openOverlay(`<div class="big bad-c">LOAD ERROR</div><h1>${esc(g.title)}</h1>
