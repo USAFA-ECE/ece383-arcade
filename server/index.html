@@ -28,7 +28,7 @@
     font-family: var(--term); font-size: 1.5rem; line-height: 1.1;
     /* faint scanlines, painted once as the page background */
     background: var(--bg) repeating-linear-gradient(to bottom, transparent 0 3px, rgba(255,255,255,.035) 3px 4px);
-    display: grid; grid-template-rows: auto 1fr auto;
+    display: grid; grid-template-rows: auto minmax(0, 1fr) auto;
   }
   body.idle { cursor: none; }
   @keyframes blink { 50% { visibility: hidden; } }
@@ -51,20 +51,23 @@
   .dot.ok { background: var(--green); } .dot.warn { background: var(--amber); } .dot.bad { background: var(--red); } .dot.busy { background: var(--cyan); }
   #clock { font-family: var(--pix); font-size: 1rem; color: var(--text); min-width: 4.5rem; text-align: right; white-space: nowrap; }
 
-  main { position: relative; padding: 1.5rem 2rem; overflow: hidden; }
+  main { position: relative; min-height: 0; padding: 1.5rem 2rem; overflow: clip; }
   .view { display: none; height: 100%; }
   .view.active { display: block; }
+  /* Keep headings outside the shrinking card grid; focus must not scroll main. */
+  #v-games.active, #v-pi.active { display: flex; flex-direction: column; min-height: 0; }
+  #v-games > h2, #v-pi > h2 { flex: none; }
   h2 { margin: 0 0 1.25rem; font: 1.25rem var(--pix); color: var(--sel); font-weight: normal; }
   #crumb { font: 1.5rem var(--term); color: var(--dim); margin-left: 1.5rem; }
   #crumb kbd { margin-right: .25rem; }
 
   /* ---- cards (games and class-year folders) ---- */
-  .grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 1.5rem; padding: 4px; }
-  .card { position: relative; background: var(--panel); border: 4px solid var(--line); cursor: pointer; outline: none; contain: layout paint; }
-  .card .art { position: relative; aspect-ratio: 4 / 3; background: #000; border-bottom: 4px solid var(--line); overflow: hidden; }
-  .card .art img { display: block; width: 100%; height: 100%; }
+  .grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); min-height: 0; gap: 1.5rem; padding: 4px; }
+  .card { display: flex; flex-direction: column; min-height: 0; position: relative; background: var(--panel); border: 4px solid var(--line); cursor: pointer; outline: none; contain: layout paint; }
+  .card .art { flex: 0 1 auto; min-height: 0; position: relative; aspect-ratio: 4 / 3; background: #000; border-bottom: 4px solid var(--line); overflow: hidden; }
+  .card .art img { display: block; width: 100%; height: 100%; object-fit: contain; }
   .card .art .ph { position: absolute; inset: 0; display: grid; place-items: center; font: 4rem var(--pix); color: var(--dark); }
-  .card .meta { padding: 1rem 1rem 1.125rem; }
+  .card .meta { flex: none; padding: 1rem 1rem 1.125rem; }
   .card .title { font: 1rem/1.4 var(--pix); color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .card .desc { color: var(--dim); margin-top: .5rem; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; min-height: 2.2em; }
   .card.missing .title, .card.missing .desc { color: var(--dark); }
@@ -604,7 +607,7 @@ function move(dir) {
     const score = main + cross * 2.5;
     if (score < bestScore) { bestScore = score; best = el; }
   }
-  if (best) { best.focus({ preventScroll: false }); best.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
+  if (best) best.focus({ preventScroll: true });
 }
 function back() {
   if (overlayOpen) { if (onBack) onBack(); return; }
