@@ -113,16 +113,19 @@ entries never fall into **Other** or a class-year folder while hidden. Student
 projects such as the fixed-game Game Boy submission retain their class-year
 folders unless explicitly listed as consoles.
 
-The SNES package is based on [SNESTang v0.9](https://github.com/nand2mario/snestang/tree/58bb70aba31eb3055aceba910dc1d5c407da853b) (GPL-3.0). Its [corresponding Nexys Video source and rebuild instructions](https://github.com/jimmitt/ece383-arcade/tree/1a8c83b646c19fb54d7a7a80729d8afa79bcc64f) are pinned to the packaged build. It includes its menu firmware and an original hardware diagnostic.
+The SNES package is based on [SNESTang v0.9](https://github.com/nand2mario/snestang/tree/58bb70aba31eb3055aceba910dc1d5c407da853b) (GPL-3.0). Its [corresponding Nexys Video source and rebuild instructions](https://github.com/jamestrimbleafa/ece383-arcade/tree/af1e04d698d4b19b8a89bebb4a6ebdb08dea4807) are pinned to the packaged build. It includes its menu firmware and an original hardware diagnostic.
 Put user-supplied `.sfc`/`.smc` ROMs in an SD card's `SNES` folder and select them
 from its menu. Standard cartridges up to 8 MiB are supported; enhancement chips
 such as Super FX and SA-1 are disabled, so Yoshi's Island is not supported.
 No commercial ROMs are included. The cover is a capture from a user-supplied
 Super Mario World ROM running on the Nexys Video. Onboard D-pad buttons work;
-Center is A/B/Start/Select for SW1:SW0 = 00/01/10/11. At `10`, briefly press
+Center is A/B/Start/Select for SW2:SW1 = 00/01/10/11. At `10`, briefly press
 Center+Up to open the ROM menu, then use `00` and Center to select.
+For both consoles, **SW0 off selects analog stereo line-out (green jack);
+SW0 on selects HDMI audio**. The unselected output is silent, and switching
+does not reset the console.
 
-The NES package is based on [NEStang v0.12](https://github.com/nand2mario/nestang/tree/869140ca36953e6f0395de357a86c90823f84585) (GPL-3.0), reusing the SNES port's Nexys Video board interfaces. Its [corresponding source and rebuild instructions](https://github.com/jimmitt/ece383-arcade/tree/9b6df877bda766150d14ad949ccd632472c1cd3a) include the embedded menu firmware and original NES diagnostic. Put user-supplied `.nes` files in the SD card's `NES` folder. Press Select+Start to open the menu; onboard controls match SNES above. The loader accepts PRG up to 2 MiB and CHR up to 1 MiB. FDS and persistent saves are not supported; broad mapper compatibility and audio fidelity remain unverified. No commercial ROM is included.
+The NES package is based on [NEStang v0.12](https://github.com/nand2mario/nestang/tree/869140ca36953e6f0395de357a86c90823f84585) (GPL-3.0), reusing the SNES port's Nexys Video board interfaces. Its [corresponding source and rebuild instructions](https://github.com/jamestrimbleafa/ece383-arcade/tree/5be681a7f94287327f4178d8d1ceb6b051d995fd) include the embedded menu firmware and original NES diagnostic. Put user-supplied `.nes` files in the SD card's `NES` folder. Press Select+Start to open the menu; onboard controls match SNES above. The loader accepts PRG up to 2 MiB and CHR up to 1 MiB. FDS and persistent saves are not supported; broad mapper compatibility and audio fidelity remain unverified. No commercial ROM is included.
 
 Run the unlock/deadline regression tests with `node --test tools/test_console_access.cjs`.
 
