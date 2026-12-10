@@ -86,6 +86,10 @@
   /* ---- panels / buttons ---- */
   .cols { display: grid; grid-template-columns: 1.1fr 1fr; gap: 2rem; align-items: start; }
   .panel { background: var(--panel); border: 4px solid var(--line); padding: 1.5rem; }
+  .credits { margin-top: 1rem; padding: 1rem 1.5rem; }
+  .credits h3 { margin: 0 0 .5rem; font: .875rem var(--pix); color: var(--sel); font-weight: normal; }
+  .credits p { margin: 0; color: var(--dim); }
+  .credits b { color: var(--text); font-weight: normal; }
   dl { display: grid; grid-template-columns: max-content 1fr; gap: .5rem 2rem; margin: 0; }
   dt { color: var(--dim); text-transform: uppercase; } dd { margin: 0; word-break: break-word; }
   .btns { display: grid; gap: 1rem; }
@@ -205,7 +209,10 @@
   <section class="view" id="v-system">
     <h2>SYSTEM</h2>
     <div class="cols">
-      <div class="panel"><dl id="info"></dl></div>
+      <div>
+        <div class="panel"><dl id="info"></dl></div>
+        <div class="panel credits"><h3>CREDITS</h3><p><b>LtCol (Ret) James Trimble</b><br>C/O 2006</p></div>
+      </div>
       <div class="btns">
         <div class="btn primary" tabindex="0" id="bUpdate"><div>Check for updates<small>Pull the latest games and menu from GitHub</small></div></div>
         <div class="btn" tabindex="0" id="bDetect"><div>Re-detect FPGA<small>Query the Nexys Video over USB-JTAG</small></div></div>
